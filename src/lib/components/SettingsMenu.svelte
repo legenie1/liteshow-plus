@@ -635,7 +635,12 @@
     font-size: 0.875rem;
   }
 
+  /* A long name (a background is named after its file) is cut short instead of
+     stretching the list past the popup. */
   select {
+    min-width: 0;
+    max-width: 60%;
+    text-overflow: ellipsis;
     height: 2rem;
     padding: 0 0.5rem;
     border: 1px solid var(--line);
