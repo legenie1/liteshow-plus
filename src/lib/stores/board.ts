@@ -1,6 +1,8 @@
 import { derived, writable } from "svelte/store";
-import { BACKGROUND_INFO } from "$lib/backgrounds";
+import { resolveBackground } from "$lib/backgrounds";
 import { parseBoardKind } from "$lib/board";
+import { customName } from "$lib/settings";
+import { backgroundUrls } from "$lib/stores/backgrounds";
 import { slideSettings } from "$lib/stores/settings";
 import type { SlideKind } from "$lib/types";
 
@@ -37,8 +39,15 @@ if (typeof window !== "undefined") {
 }
 
 /** The picture of the blackout: that section's background, or plain black. */
-export const board = derived([boardKind, slideSettings], ([kind, settings]) =>
-  kind
-    ? BACKGROUND_INFO[settings.backgrounds[kind]]
-    : { url: null, veil: "transparent" },
+export const board = derived(
+  [boardKind, slideSettings, backgroundUrls],
+  ([kind, settings, urls]) => {
+    if (!kind) return { url: null, veil: "transparent" };
+    const id = settings.backgrounds[kind];
+    const background = resolveBackground(id, urls, kind);
+    // Nothing is written on it: the operator's own picture is shown as it is.
+    return customName(id) !== null
+      ? { ...background, veil: "transparent" }
+      : background;
+  },
 );

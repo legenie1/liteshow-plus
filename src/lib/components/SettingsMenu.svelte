@@ -7,6 +7,14 @@
     translations,
   } from "$lib/stores/bible";
   import {
+    addBackground,
+    backgroundNames,
+    backgroundUrls,
+    refreshBackgrounds,
+    removeBackground,
+  } from "$lib/stores/backgrounds";
+  import {
+    setAllBackgrounds,
     setBackground,
     setBibleTextSize,
     setFooter,
@@ -15,11 +23,14 @@
     slideSettings,
   } from "$lib/stores/settings";
   import {
+    backgroundTitle,
     BACKGROUNDS,
+    customBackground,
     FADE_RANGE,
     KINDS,
     TEXT_SIZES,
     type BackgroundId,
+    type BuiltinBackgroundId,
     type TextSize,
   } from "$lib/settings";
   import type { BibleLanguage, BibleLayout } from "$lib/bible";
@@ -65,7 +76,7 @@
   } as const;
 
   const backgroundLabel: Record<
-    BackgroundId,
+    BuiltinBackgroundId,
     "bgGreen" | "bgChalkboard" | "bgLyrics" | "bgBlack"
   > = {
     green: "bgGreen",
@@ -73,6 +84,22 @@
     lyrics: "bgLyrics",
     black: "bgBlack",
   };
+
+  let backgroundError = $state<string | null>(null);
+
+  // Runs an import or a removal and shows why it failed, if it did.
+  async function withBackgrounds(action: () => Promise<void>) {
+    backgroundError = null;
+    try {
+      await action();
+    } catch (err) {
+      backgroundError = (err as { message?: string }).message ?? String(err);
+    }
+  }
+
+  $effect(() => {
+    if (open) void withBackgrounds(refreshBackgrounds);
+  });
 
   const sizeLabel: Record<
     TextSize,
@@ -170,9 +197,49 @@
                   {#each BACKGROUNDS as id (id)}
                     <option value={id}>{$t(backgroundLabel[id])}</option>
                   {/each}
+                  {#each $backgroundNames as name (name)}
+                    <option value={customBackground(name)}
+                      >{backgroundTitle(name)}</option
+                    >
+                  {/each}
                 </select>
               </label>
             {/each}
+          </section>
+
+          <section>
+            <span class="section-title">{$t("settingsOwnBackgrounds")}</span>
+            {#each $backgroundNames as name (name)}
+              <div class="own">
+                <span
+                  class="own-picture"
+                  style:background-image={$backgroundUrls[name]
+                    ? `url(${$backgroundUrls[name]})`
+                    : "none"}
+                ></span>
+                <span class="own-name" title={backgroundTitle(name)}
+                  >{backgroundTitle(name)}</span
+                >
+                <button
+                  onclick={() => setAllBackgrounds(customBackground(name))}
+                  >{$t("bgUseEverywhere")}</button
+                >
+                <button
+                  class="own-remove"
+                  aria-label={$t("bgRemove")}
+                  title={$t("bgRemove")}
+                  onclick={() => withBackgrounds(() => removeBackground(name))}
+                  >×</button
+                >
+              </div>
+            {/each}
+            <button onclick={() => withBackgrounds(addBackground)}
+              >{$t("bgAdd")}</button
+            >
+            {#if backgroundError}
+              <span class="error">{backgroundError}</span>
+            {/if}
+            <span class="field-label">{$t("bgAddHint")}</span>
           </section>
 
           <section>
@@ -284,6 +351,12 @@
           </section>
 
           <section>
+            <span class="section-title">{$t("settingsBiblePosition")}</span>
+            <AlignToolbar kind="bible" />
+            <span class="field-label">{$t("settingsBiblePositionHint")}</span>
+          </section>
+
+          <section>
             <span class="section-title">{$t("settingsBibleTextSize")}</span>
             <div class="sizes" role="group">
               {#each TEXT_SIZES as size (size)}
@@ -299,7 +372,7 @@
         {:else}
           <section>
             <span class="section-title">{$t("settingsLyricsPosition")}</span>
-            <AlignToolbar />
+            <AlignToolbar kind="lyrics" />
             <!-- The slide in miniature: three lines, placed as the settings say. -->
             <span
               class="lyrics-sketch"
@@ -639,6 +712,45 @@
 
   .field-label {
     color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .own {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .own-picture {
+    flex: none;
+    width: 3.5rem;
+    aspect-ratio: 16 / 9;
+    border-radius: 3px;
+    background: #000 center / cover no-repeat;
+  }
+
+  .own-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .own button {
+    flex: none;
+    font-size: 0.75rem;
+  }
+
+  .own .own-remove {
+    width: 2rem;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .error {
+    color: #ff6b6b;
     font-size: 0.8rem;
   }
 </style>

@@ -1,7 +1,22 @@
 <script lang="ts">
   import AlignIcon from "$lib/components/AlignIcon.svelte";
-  import { setLyricsAlign, slideSettings } from "$lib/stores/settings";
+  import {
+    setBibleAlign,
+    setLyricsAlign,
+    slideSettings,
+  } from "$lib/stores/settings";
   import { t } from "$lib/i18n";
+
+  interface Props {
+    kind: "bible" | "lyrics";
+  }
+
+  const { kind }: Props = $props();
+
+  const current = $derived(
+    kind === "bible" ? $slideSettings.bibleAlign : $slideSettings.lyricsAlign,
+  );
+  const choose = $derived(kind === "bible" ? setBibleAlign : setLyricsAlign);
 
   // The same setting as in the settings popup: this is a shortcut to it.
   const positions = [
@@ -14,11 +29,11 @@
 <div class="group" role="group" aria-label={$t("alignVertical")}>
   {#each positions as { value, label } (value)}
     <button
-      class:active={$slideSettings.lyricsAlign === value}
-      aria-pressed={$slideSettings.lyricsAlign === value}
+      class:active={current === value}
+      aria-pressed={current === value}
       title={$t(label)}
       aria-label={$t(label)}
-      onclick={() => setLyricsAlign(value)}
+      onclick={() => choose(value)}
     >
       <AlignIcon kind={value === "center" ? "middle" : value} />
     </button>

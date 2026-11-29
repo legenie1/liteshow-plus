@@ -35,6 +35,7 @@
   import { activeTab } from "$lib/stores/videos";
   import QueueList from "$lib/components/QueueList.svelte";
   import { language, t } from "$lib/i18n";
+  import AlignToolbar from "$lib/components/AlignToolbar.svelte";
   import LiveScreen from "$lib/components/LiveScreen.svelte";
   import PrayerSlide from "$lib/components/PrayerSlide.svelte";
   import VersionPicker from "$lib/components/VersionPicker.svelte";
@@ -499,6 +500,7 @@
     <div class="preview-head">
       <span class="label">{$t("prayerPreview")}</span>
       <span class="spacer"></span>
+      <AlignToolbar kind="bible" />
       <button
         disabled={!passage}
         class="plus"

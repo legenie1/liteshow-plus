@@ -1,6 +1,8 @@
 import { writable } from "svelte/store";
 import {
   clampFade,
+  DEFAULT_SETTINGS,
+  KINDS,
   parseSettings,
   type BackgroundId,
   type LyricsAlign,
@@ -57,6 +59,23 @@ export function setBackground(kind: SlideKind, id: BackgroundId): void {
   }));
 }
 
+export function setAllBackgrounds(id: BackgroundId): void {
+  for (const kind of KINDS) setBackground(kind, id);
+}
+
+/** A removed picture: the slides that used it go back to their default. */
+export function forgetBackground(id: BackgroundId): void {
+  slideSettings.update((s) => {
+    const backgrounds = { ...s.backgrounds };
+    for (const kind of KINDS) {
+      if (backgrounds[kind] === id) {
+        backgrounds[kind] = DEFAULT_SETTINGS.backgrounds[kind];
+      }
+    }
+    return { ...s, backgrounds };
+  });
+}
+
 export function setFooter(kind: SlideKind, shown: boolean): void {
   slideSettings.update((s) => ({
     ...s,
@@ -66,6 +85,10 @@ export function setFooter(kind: SlideKind, shown: boolean): void {
 
 export function setFooterText(text: string): void {
   slideSettings.update((s) => ({ ...s, footerText: text }));
+}
+
+export function setBibleAlign(align: LyricsAlign): void {
+  slideSettings.update((s) => ({ ...s, bibleAlign: align }));
 }
 
 export function setLyricsAlign(align: LyricsAlign): void {

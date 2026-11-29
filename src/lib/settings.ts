@@ -4,7 +4,33 @@ import type { SlideKind } from "$lib/types";
 export const KINDS: SlideKind[] = ["prayer", "bible", "dictionary", "lyrics"];
 
 export const BACKGROUNDS = ["green", "chalkboard", "lyrics", "black"] as const;
-export type BackgroundId = (typeof BACKGROUNDS)[number];
+export type BuiltinBackgroundId = (typeof BACKGROUNDS)[number];
+/** A built-in picture, or one the operator added (named after its stored file). */
+export type BackgroundId = BuiltinBackgroundId | `custom:${string}`;
+
+const CUSTOM = "custom:";
+
+export function customBackground(name: string): BackgroundId {
+  return `${CUSTOM}${name}`;
+}
+
+/** The stored file behind an operator's background, `null` for a built-in one. */
+export function customName(id: BackgroundId): string | null {
+  return id.startsWith(CUSTOM) ? id.slice(CUSTOM.length) : null;
+}
+
+/** "1795000000000-sunday.png" is shown as "sunday". */
+export function backgroundTitle(name: string): string {
+  return name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "");
+}
+
+function pickBackground(value: unknown, fallback: BackgroundId): BackgroundId {
+  if (typeof value === "string" && value.startsWith(CUSTOM)) {
+    const id = value as BackgroundId;
+    if (customName(id)) return id;
+  }
+  return pick<BackgroundId>(BACKGROUNDS, value, fallback);
+}
 
 export const TEXT_SIZES = ["small", "normal", "large", "huge"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
@@ -54,6 +80,8 @@ export interface SlideSettings {
   bibleTextSize: TextSize;
   /** Where the lyrics sit on the slide, as in a word processor. */
   lyricsAlign: LyricsAlign;
+  /** Same for the scriptures. "top" also keeps the bottom of the picture clear. */
+  bibleAlign: LyricsAlign;
   /** How long a slide takes to fade in over the previous one; 0 = instant cut. */
   fadeMs: number;
 }
@@ -70,6 +98,7 @@ export const DEFAULT_SETTINGS: SlideSettings = {
   footerText: DEFAULT_FOOTER,
   bibleTextSize: "normal",
   lyricsAlign: "center",
+  bibleAlign: "center",
   fadeMs: FADE_RANGE.default,
 };
 
@@ -89,6 +118,7 @@ export function parseSettings(raw: string | null): SlideSettings {
   let data: Record<string, Record<string, unknown>> & {
     bibleTextSize?: unknown;
     lyricsAlign?: unknown;
+    bibleAlign?: unknown;
     fadeMs?: unknown;
     footerText?: unknown;
     version?: unknown;
@@ -101,8 +131,7 @@ export function parseSettings(raw: string | null): SlideSettings {
   }
   const settings = structuredClone(DEFAULT_SETTINGS);
   for (const kind of KINDS) {
-    settings.backgrounds[kind] = pick(
-      BACKGROUNDS,
+    settings.backgrounds[kind] = pickBackground(
       data.backgrounds?.[kind],
       settings.backgrounds[kind],
     );
@@ -126,6 +155,11 @@ export function parseSettings(raw: string | null): SlideSettings {
     LYRICS_ALIGNS,
     data.lyricsAlign,
     settings.lyricsAlign,
+  );
+  settings.bibleAlign = pick(
+    LYRICS_ALIGNS,
+    data.bibleAlign,
+    settings.bibleAlign,
   );
   settings.fadeMs = clampFade(data.fadeMs);
   return settings;

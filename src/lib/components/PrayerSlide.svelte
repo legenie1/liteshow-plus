@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { BACKGROUND_INFO } from "$lib/backgrounds";
+  import { resolveBackground } from "$lib/backgrounds";
+  import { backgroundUrls } from "$lib/stores/backgrounds";
   import { tokenize } from "$lib/highlight";
   import { splitFooter } from "$lib/prayer";
   import { TEXT_SCALE } from "$lib/settings";
@@ -17,7 +18,9 @@
   // The settings decide the background, the footer and (for the Bible) the text size.
   const kind = $derived(prayer.kind || "prayer");
   const backgroundId = $derived($slideSettings.backgrounds[kind]);
-  const background = $derived(BACKGROUND_INFO[backgroundId]);
+  const background = $derived(
+    resolveBackground(backgroundId, $backgroundUrls, kind),
+  );
   const showFooter = $derived($slideSettings.footers[kind]);
   const footerText = $derived($slideSettings.footerText.trim());
   const baseScale = $derived(
@@ -40,6 +43,15 @@
     }
   }
 
+  // Only lyrics and scriptures can be moved up or down.
+  const align = $derived(
+    kind === "lyrics"
+      ? $slideSettings.lyricsAlign
+      : kind === "bible"
+        ? $slideSettings.bibleAlign
+        : undefined,
+  );
+
   // The Bible's "split" template: one labelled block per translation.
   const passages = $derived(prayer.passages ?? []);
 
@@ -53,7 +65,7 @@
       content,
       baseScale,
       // The position changes the room the text has, so the fit starts again.
-      $slideSettings.lyricsAlign,
+      align,
     ];
     fit();
   });
@@ -97,7 +109,12 @@
   {/if}
 
   {#if passages.length > 0}
-    <div bind:this={content} class="content split">
+    <div
+      bind:this={content}
+      class="content split"
+      class:bible={kind === "bible"}
+      data-align={align}
+    >
       <!-- Auto margins centre the blocks, yet let a long text overflow downwards
            so the fit loop can measure it (centring with flex would hide the top). -->
       <div class="blocks">
@@ -118,7 +135,8 @@
       bind:this={content}
       class="content"
       class:lyrics={kind === "lyrics"}
-      data-align={kind === "lyrics" ? $slideSettings.lyricsAlign : undefined}
+      class:bible={kind === "bible"}
+      data-align={align}
     >
       <p class="title">{prayer.text.trim()}</p>
       <!-- A song's name is not repeated under its lyrics. -->
@@ -311,6 +329,45 @@
 
   .lyrics[data-align="bottom"] .title {
     margin: auto 0 0;
+  }
+
+  /* Scriptures: the same three positions, with the auto margins around the
+     reference and the verse taken together. */
+  .content.bible:not(.split) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bible:not(.split) > :first-child {
+    margin-top: auto;
+  }
+
+  .bible:not(.split) > :last-child {
+    margin-bottom: auto;
+  }
+
+  .bible[data-align="top"]:not(.split) > :first-child,
+  .bible[data-align="top"] .blocks {
+    margin-top: 0;
+  }
+
+  .bible[data-align="bottom"]:not(.split) > :last-child,
+  .bible[data-align="bottom"] .blocks {
+    margin-bottom: 0;
+  }
+
+  .bible[data-align="bottom"] .blocks {
+    margin-top: auto;
+  }
+
+  .bible[data-align="top"] .blocks {
+    margin-bottom: auto;
+  }
+
+  /* Top leaves the lower third to the picture (a banner, account numbers): a long
+     passage shrinks to stay above it. */
+  .content.bible[data-align="top"] {
+    bottom: 18cqw;
   }
 
   .scripture {

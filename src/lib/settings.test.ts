@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  backgroundTitle,
   clampFade,
+  customBackground,
+  customName,
   DEFAULT_SETTINGS,
   parseSettings,
   SETTINGS_VERSION,
@@ -69,6 +72,35 @@ describe("parseSettings", () => {
     expect(
       parseSettings(JSON.stringify({ lyricsAlign: "left" })).lyricsAlign,
     ).toBe("center");
+  });
+});
+
+describe("scripture position", () => {
+  it("is centred by default and read apart from the lyrics", () => {
+    expect(parseSettings(null).bibleAlign).toBe("center");
+    const saved = JSON.stringify({ bibleAlign: "top", lyricsAlign: "bottom" });
+    expect(parseSettings(saved).bibleAlign).toBe("top");
+    expect(parseSettings(saved).lyricsAlign).toBe("bottom");
+  });
+});
+
+describe("operator backgrounds", () => {
+  it("keeps a stored custom background", () => {
+    const saved = JSON.stringify({
+      version: SETTINGS_VERSION,
+      backgrounds: { lyrics: "custom:42-sunday.png", bible: "custom:" },
+    });
+    const settings = parseSettings(saved);
+    expect(settings.backgrounds.lyrics).toBe("custom:42-sunday.png");
+    expect(settings.backgrounds.bible).toBe("chalkboard");
+  });
+
+  it("round-trips the file name and shows it without stamp or extension", () => {
+    expect(customName(customBackground("42-sunday.png"))).toBe("42-sunday.png");
+    expect(customName("green")).toBeNull();
+    expect(backgroundTitle("42-easter-2026.final.png")).toBe(
+      "easter-2026.final",
+    );
   });
 });
 

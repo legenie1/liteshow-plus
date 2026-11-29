@@ -10,9 +10,12 @@
     isTheme: boolean;
     onselect: () => void;
     ontheme: () => void;
+    /** Right click (or the menu key): opens the "set as background" menu. */
+    onmenu: (event: MouseEvent) => void;
   }
 
-  const { image, selected, isTheme, onselect, ontheme }: Props = $props();
+  const { image, selected, isTheme, onselect, ontheme, onmenu }: Props =
+    $props();
 
   let button = $state<HTMLButtonElement>();
   let visible = $state(false);
@@ -59,7 +62,16 @@
 </script>
 
 <div class="tile">
-  <button bind:this={button} class="slide" class:selected onclick={onselect}>
+  <button
+    bind:this={button}
+    class="slide"
+    class:selected
+    onclick={onselect}
+    oncontextmenu={(event) => {
+      event.preventDefault();
+      onmenu(event);
+    }}
+  >
     <span class="thumb">
       {#if thumbnail}
         <img src={thumbnail} alt="" />

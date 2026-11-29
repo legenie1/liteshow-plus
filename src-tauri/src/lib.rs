@@ -26,6 +26,10 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::backgrounds::list_backgrounds,
+            commands::backgrounds::add_background,
+            commands::backgrounds::get_background,
+            commands::backgrounds::remove_background,
             commands::images::list_images,
             commands::images::get_full_image,
             commands::thumbnails::get_thumbnail,

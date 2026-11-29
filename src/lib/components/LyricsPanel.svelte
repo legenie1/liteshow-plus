@@ -460,7 +460,7 @@
     <section class="preview-pane">
       <div class="preview-head">
         <span class="label">{$t("prayerPreview")}</span>
-        <AlignToolbar />
+        <AlignToolbar kind="lyrics" />
       </div>
       <div class="stage">
         {#if preview}
