@@ -179,7 +179,7 @@
     class:active={$isBlackout}
     onclick={toggleBlackout}
   >
-    {$t("blackout")} <kbd>B</kbd>
+    {$t("blackout")} <kbd>C</kbd>
   </button>
 
   <button

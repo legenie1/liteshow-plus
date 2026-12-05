@@ -5,6 +5,8 @@
   import { emit, listen } from "@tauri-apps/api/event";
   import { fadeMs, slideKey } from "$lib/fade";
   import { board } from "$lib/stores/board";
+  import { backgroundUrls } from "$lib/stores/backgrounds";
+  import { screenBackground } from "$lib/board";
   import { slideSettings } from "$lib/stores/settings";
   import { t } from "$lib/i18n";
   import PrayerSlide from "$lib/components/PrayerSlide.svelte";
@@ -21,6 +23,11 @@
   // A part of the video that plays again and again, set from the control window.
   let section = $state<VideoSection | null>(null);
   let prayer = $state<PrayerPoint | null>(null);
+  // The picture behind the text, drawn on its own layer: changing slides or the
+  // blackout only fades the text, the picture stays put.
+  const backdrop = $derived(
+    screenBackground(prayer, blackout, $board, $slideSettings, $backgroundUrls),
+  );
   let videoEl = $state<HTMLVideoElement>();
   let error = $state<string | null>(null);
   let videoError = $state(false);
@@ -175,14 +182,27 @@
   });
 </script>
 
-<!-- The blackout shows the background of the section the operator is on, with
-     nothing written on it. -->
-<main
-  class="projection"
-  class:blackout
-  style:--board={$board.url ? `url(${$board.url})` : "none"}
-  style:--veil={$board.veil}
->
+<!-- Two layers: the background, then the text. The blackout clears the text and
+     keeps the slide's background (or, over a picture or a video, shows the
+     background of the section the operator is on). -->
+<main class="projection">
+  <!-- The background: it fades only when the picture itself changes. -->
+  {#key backdrop.url}
+    {#if backdrop.url}
+      <div
+        class="backdrop"
+        style:background-image={`url(${backdrop.url})`}
+        in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+        out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+      ></div>
+    {/if}
+  {/key}
+  <div
+    class="veil"
+    style:background-color={backdrop.url ? backdrop.veil : "transparent"}
+    style:transition-duration={`${fadeMs($slideSettings.fadeMs)}ms`}
+  ></div>
+
   {#if error}
     <p class="error">{error}</p>
   {:else if videoName && videoError}
@@ -207,14 +227,14 @@
       ></video>
     {/key}
   {:else if prayer && !blackout}
-    <!-- A new slide fades in over the old one, which fades out under it. -->
+    <!-- Only the text fades: the new one in over the old one, on the same picture. -->
     {#key slideKey(prayer)}
       <div
         class="prayer-frame"
         in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
         out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
       >
-        <PrayerSlide {prayer} />
+        <PrayerSlide {prayer} bare />
       </div>
     {/key}
   {:else if !blackout && imageUrl}
@@ -233,10 +253,25 @@
     overflow: hidden;
   }
 
-  .projection.blackout {
-    background:
-      linear-gradient(var(--veil), var(--veil)),
-      #000 var(--board) center / cover no-repeat;
+  .backdrop,
+  .veil {
+    position: absolute;
+    inset: 0;
+  }
+
+  .backdrop {
+    background: #000 center / cover no-repeat;
+  }
+
+  /* A custom picture's veil comes and goes with the text, smoothly. */
+  .veil {
+    transition-property: background-color;
+  }
+
+  /* Pictures and videos sit above the background layers. */
+  .projection img,
+  .projection video {
+    position: relative;
   }
 
   .projection img,

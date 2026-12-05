@@ -11,9 +11,15 @@
     prayer: PrayerPoint;
     /** Given only by the Bible preview: its words become clickable to highlight them. */
     onpick?: (block: number, word: number, shift: boolean) => void;
+    /**
+     * Text only, on a transparent slide: the projector and the live screen draw
+     * the background underneath, so a new slide or the blackout only changes the
+     * text, never the picture.
+     */
+    bare?: boolean;
   }
 
-  const { prayer, onpick }: Props = $props();
+  const { prayer, onpick, bare = false }: Props = $props();
 
   // The settings decide the background, the footer and (for the Bible) the text size.
   const kind = $derived(prayer.kind || "prayer");
@@ -118,6 +124,7 @@
   bind:this={slide}
   class="slide"
   class:chalkboard={backgroundId === "chalkboard"}
+  class:bare
   style:--background={background.url ? `url(${background.url})` : "none"}
   style:--veil={background.veil}
   style:--verse-scale={verseScale}
@@ -200,6 +207,10 @@
     font-family: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
     font-stretch: 75%;
     text-shadow: 0 0.15cqw 0.5cqw rgba(0, 0, 0, 0.45);
+  }
+
+  .slide.bare {
+    background: none;
   }
 
   /* The chalkboard has its logo in the top-right corner: keep the text clear. */

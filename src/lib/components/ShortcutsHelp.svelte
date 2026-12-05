@@ -6,7 +6,7 @@
     {
       title: "shortcutsGeneral",
       rows: [
-        ["B", "shortcutBlackout"],
+        ["C", "shortcutBlackout"],
         ["T", "shortcutTheme"],
         ["Ctrl + 1…6", "shortcutTabs"],
         ["← ↑ → ↓", "shortcutStep"],

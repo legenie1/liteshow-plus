@@ -153,6 +153,10 @@
         void selectVideo(name);
         break;
       }
+      // C as in "Clear", the button's name. B, the key it had before, still
+      // works for hands used to it.
+      case "c":
+      case "C":
       case "b":
       case "B":
         event.preventDefault();
