@@ -77,6 +77,11 @@ pub async fn open_projection_window(app: AppHandle, monitor_id: String) -> Resul
                 .decorations(false)
                 .resizable(false)
                 .shadow(false)
+                // An output surface, not a second app window (as in EasyWorship):
+                // no taskbar entry, and a stray click on the projector can't take
+                // the keyboard from the control window, where the shortcuts live.
+                .skip_taskbar(true)
+                .focusable(false)
                 .visible(false)
                 .background_color(Color(0, 0, 0, 255))
                 .build()?
