@@ -32,19 +32,38 @@ function pickBackground(value: unknown, fallback: BackgroundId): BackgroundId {
   return pick<BackgroundId>(BACKGROUNDS, value, fallback);
 }
 
-export const TEXT_SIZES = ["small", "normal", "large", "huge"] as const;
-export type TextSize = (typeof TEXT_SIZES)[number];
-
 export const LYRICS_ALIGNS = ["top", "center", "bottom"] as const;
 export type LyricsAlign = (typeof LYRICS_ALIGNS)[number];
 
-/** Multiplies the text sizes; a long text still shrinks to fit on top of it. */
-export const TEXT_SCALE: Record<TextSize, number> = {
-  small: 0.85,
-  normal: 1,
-  large: 1.2,
-  huge: 1.4,
+/**
+ * The size of a verse, in points on a 16:9 slide as in PowerPoint or EasyWorship
+ * (960 pt wide), so it reads the same on any projector. A passage too long for
+ * the chosen size still shrinks to fit rather than being cut off.
+ */
+export const BIBLE_FONT_RANGE = {
+  min: 12,
+  max: 120,
+  default: 30,
+} as const;
+
+/** The old size buttons, read once so a stored choice keeps its size. */
+const OLD_TEXT_SIZES: Record<string, number> = {
+  small: 26,
+  normal: 30,
+  large: 36,
+  huge: 42,
 };
+
+/** A verse size kept inside the range, in whole points. */
+export function clampBibleFont(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return BIBLE_FONT_RANGE.default;
+  }
+  return Math.min(
+    Math.max(Math.round(value), BIBLE_FONT_RANGE.min),
+    BIBLE_FONT_RANGE.max,
+  );
+}
 
 /** The slide transition: from an instant cut to a slow fade, in milliseconds, typed in seconds (tenths allowed). */
 export const FADE_RANGE = {
@@ -77,7 +96,8 @@ export interface SlideSettings {
   footers: Record<SlideKind, boolean>;
   /** Text between stars is drawn small and yellow. Empty = no footer at all. */
   footerText: string;
-  bibleTextSize: TextSize;
+  /** Verse size in points (see BIBLE_FONT_RANGE). */
+  bibleFontSize: number;
   /** Where the lyrics sit on the slide, as in a word processor. */
   lyricsAlign: LyricsAlign;
   /** Same for the scriptures. "top" also keeps the bottom of the picture clear. */
@@ -96,7 +116,7 @@ export const DEFAULT_SETTINGS: SlideSettings = {
   },
   footers: { prayer: true, bible: false, dictionary: true, lyrics: true },
   footerText: DEFAULT_FOOTER,
-  bibleTextSize: "normal",
+  bibleFontSize: BIBLE_FONT_RANGE.default,
   lyricsAlign: "center",
   bibleAlign: "center",
   fadeMs: FADE_RANGE.default,
@@ -117,6 +137,7 @@ function pick<T extends string>(
 export function parseSettings(raw: string | null): SlideSettings {
   let data: Record<string, Record<string, unknown>> & {
     bibleTextSize?: unknown;
+    bibleFontSize?: unknown;
     lyricsAlign?: unknown;
     bibleAlign?: unknown;
     fadeMs?: unknown;
@@ -146,11 +167,11 @@ export function parseSettings(raw: string | null): SlideSettings {
   if (typeof data.footerText === "string") {
     settings.footerText = data.footerText;
   }
-  settings.bibleTextSize = pick(
-    TEXT_SIZES,
-    data.bibleTextSize,
-    settings.bibleTextSize,
-  );
+  settings.bibleFontSize =
+    data.bibleFontSize !== undefined
+      ? clampBibleFont(data.bibleFontSize)
+      : (OLD_TEXT_SIZES[String(data.bibleTextSize)] ??
+        BIBLE_FONT_RANGE.default);
   settings.lyricsAlign = pick(
     LYRICS_ALIGNS,
     data.lyricsAlign,

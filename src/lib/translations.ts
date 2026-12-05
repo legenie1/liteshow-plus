@@ -65,3 +65,26 @@ export function activeFor(
     .map((language) => all.find((t) => t.id === choice[language]))
     .filter((t): t is Translation => t !== undefined);
 }
+
+/**
+ * The language switches and versions that give back the translations of a queued
+ * slide (its labels, as on the slide: ["KJV", "LSG"]): both languages for a
+ * two-language slide, only its own for a one-language slide. A language the slide
+ * doesn't use keeps its version. Null when none of the labels is known.
+ */
+export function settingsForLabels(
+  labels: string[],
+  all: Translation[],
+  current: Choice,
+): { mode: BibleMode; choice: Choice } | null {
+  const used = labels
+    .map((label) => all.find((t) => t.label === label.trim()))
+    .filter((t): t is Translation => t !== undefined);
+  if (used.length === 0) return null;
+  const choice = { ...current };
+  for (const translation of used) choice[translation.language] = translation.id;
+  const languages = new Set(used.map((t) => t.language));
+  const mode: BibleMode =
+    languages.size > 1 ? "both" : languages.has("en") ? "en" : "fr";
+  return { mode, choice };
+}

@@ -3,11 +3,14 @@
   import { currentPrayer, selectPrayer } from "$lib/stores/projection";
   import {
     activeTranslations,
-    bibleLayout,
+    bibleMode,
     bibleQuery,
     loadBible,
     selectedTranslations,
+    translationChoice,
+    translations,
   } from "$lib/stores/bible";
+  import { settingsForLabels } from "$lib/translations";
   import {
     BOOKS,
     buildPassage,
@@ -16,6 +19,7 @@
     highlightParts,
     parsePartial,
     parseReference,
+    sanitizeReference,
     SEARCH_LIMIT,
     SEARCH_MIN_LETTERS,
     searchVerses,
@@ -78,10 +82,8 @@
   const reference = $derived(parseReference(query));
   const partial = $derived(parsePartial($bibleQuery));
   // Words the operator highlighted, per block of the slide, for one passage: a new
-  // reference, language or template starts clean.
-  const markKey = $derived(
-    JSON.stringify([reference, $selectedTranslations, $bibleLayout]),
-  );
+  // reference or language starts clean.
+  const markKey = $derived(JSON.stringify([reference, $selectedTranslations]));
   let marks = $state<{
     key: string;
     sets: number[][];
@@ -91,23 +93,25 @@
 
   const plainPassage = $derived(
     reference && ready
-      ? buildPassage(reference, $activeTranslations, texts, $bibleLayout)
+      ? buildPassage(reference, $activeTranslations, texts)
       : null,
   );
   const passage = $derived(markPassage(plainPassage, currentMarks));
   // A click on a queued slide only previews it; a double click projects it. Typing,
-  // or changing the language or template, goes back to the passage being built.
+  // or changing the language, goes back to the passage being built.
   let selectedId = $state<string | null>(null);
   const selected = $derived(
     $bibleQueue.find((item) => item.id === selectedId) ?? null,
   );
-  // The query written on purpose when a queued slide is picked: that change must
-  // not count as typing, which would drop the very slide that was just picked.
-  let adoptedQuery: string | null = null;
+  // The query and languages written on purpose when a queued slide is picked:
+  // that change must not count as typing, which would drop the very slide that
+  // was just picked.
+  let adopted: string | null = null;
+  const fieldKey = () => JSON.stringify([$bibleQuery, $selectedTranslations]);
   $effect(() => {
-    void [$bibleQuery, $selectedTranslations, $bibleLayout];
-    if (adoptedQuery !== null && $bibleQuery === adoptedQuery) {
-      adoptedQuery = null;
+    void [$bibleQuery, $selectedTranslations];
+    if (adopted !== null && fieldKey() === adopted) {
+      adopted = null;
       return;
     }
     selectedId = null;
@@ -122,8 +126,21 @@
     const heading = item?.passage.text.split(" · ")[0] ?? "";
     if (!parseReference(heading)) return;
     searching = false;
-    adoptedQuery = heading !== $bibleQuery ? heading : null;
+    const before = fieldKey();
+    // The language switches and versions follow the slide: both for a
+    // two-language slide, only its own for a one-language one.
+    const settings = settingsForLabels(
+      item?.passage.reference.split(" · ") ?? [],
+      translations,
+      $translationChoice,
+    );
+    if (settings) {
+      bibleMode.set(settings.mode);
+      translationChoice.set(settings.choice);
+    }
     bibleQuery.set(heading);
+    const after = fieldKey();
+    adopted = after !== before ? after : null;
   }
 
   const shown = $derived(selected ? selected.passage : passage);
@@ -197,8 +214,23 @@
     `${hit.translation.id}:${hit.ref.book}:${hit.ref.chapter}:${hit.ref.from}`;
 
   function onInput(event: Event & { currentTarget: HTMLInputElement }) {
-    if (searching) searchText = event.currentTarget.value;
-    else bibleQuery.set(event.currentTarget.value);
+    const field = event.currentTarget;
+    if (searching) {
+      searchText = field.value;
+      return;
+    }
+    // Letters after the chapter number are dropped as they are typed or pasted.
+    // The field is written directly: when nothing else changed, the store keeps
+    // its value and would not redraw the stray letters away.
+    const clean = sanitizeReference(field.value);
+    if (clean !== field.value) {
+      const caret = field.selectionStart ?? clean.length;
+      const removed = field.value.length - clean.length;
+      field.value = clean;
+      const at = Math.max(0, caret - removed);
+      field.setSelectionRange(at, at);
+    }
+    bibleQuery.set(clean);
   }
 
   // The text field stays the single source of truth: clicking only writes in it,
@@ -550,6 +582,7 @@
       onselect={selectQueued}
       onproject={(item) => selectPrayer(item.passage)}
       onmove={bibleQueue.move}
+      onmoveto={bibleQueue.moveTo}
       onremove={bibleQueue.remove}
       onclear={bibleQueue.clear}
     />

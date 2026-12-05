@@ -16,13 +16,6 @@ export interface Translation {
 /** The loaded translations, by id. */
 export type BibleTexts = Record<string, BibleText>;
 
-/**
- * How a two-language passage is laid out: "stacked" keeps one heading and the
- * verses one after the other, "split" gives each translation its own labelled block.
- */
-export type BibleLayout = "stacked" | "split";
-export const BIBLE_LAYOUTS: BibleLayout[] = ["stacked", "split"];
-
 export interface Reference {
   book: number;
   chapter: number;
@@ -178,6 +171,19 @@ export function parsePartial(input: string): PartialReference {
     from: number(match[3]),
     to: number(match[4]),
   };
+}
+
+/**
+ * What the reference field keeps of what was typed or pasted: the book name is
+ * free ("1 Cor", "Song of Solomon"), but once the chapter number has started only
+ * digits, spaces and the separators ": . , -" go on, so "Joshua 1:8xdfdf" stays
+ * "Joshua 1:8".
+ */
+export function sanitizeReference(input: string): string {
+  // The chapter starts at the first digit after the book name's first letter.
+  const match = /^(\P{L}*\p{L}\D*)(\d.*)$/su.exec(input);
+  if (!match) return input;
+  return match[1] + match[2].replace(/[^\d\s:.,\-–]/g, "");
 }
 
 /**
@@ -429,7 +435,6 @@ export function buildPassage(
   ref: Reference,
   translations: readonly Translation[],
   texts: BibleTexts,
-  layout: BibleLayout = "stacked",
 ): PrayerPoint | null {
   const parts = partsFor(ref, translations, texts);
   if (parts.length === 0) return null;
@@ -439,13 +444,10 @@ export function buildPassage(
     reference: parts.map((p) => p.translation.label).join(" · "),
     verse: parts.map((p) => p.verse).join("\n\n"),
     kind: "bible",
-    // The split template covers one translation as well as several.
-    passages:
-      layout === "split"
-        ? parts.map((p) => ({
-            label: `${p.heading} (${p.translation.label})`,
-            verse: p.verse,
-          }))
-        : [],
+    // One labelled block per translation (one translation gets one block).
+    passages: parts.map((p) => ({
+      label: `${p.heading} (${p.translation.label})`,
+      verse: p.verse,
+    })),
   };
 }

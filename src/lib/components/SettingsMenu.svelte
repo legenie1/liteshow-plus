@@ -1,7 +1,6 @@
 <script lang="ts">
   import AlignToolbar from "$lib/components/AlignToolbar.svelte";
   import {
-    bibleLayout,
     chooseTranslation,
     translationChoice,
     translations,
@@ -16,7 +15,7 @@
   import {
     setAllBackgrounds,
     setBackground,
-    setBibleTextSize,
+    setBibleFontSize,
     setFooter,
     setFadeMs,
     setFooterText,
@@ -26,14 +25,13 @@
     backgroundTitle,
     BACKGROUNDS,
     customBackground,
+    BIBLE_FONT_RANGE,
     FADE_RANGE,
     KINDS,
-    TEXT_SIZES,
     type BackgroundId,
     type BuiltinBackgroundId,
-    type TextSize,
   } from "$lib/settings";
-  import type { BibleLanguage, BibleLayout } from "$lib/bible";
+  import type { BibleLanguage } from "$lib/bible";
   import {
     language,
     languages as interfaceLanguages,
@@ -101,16 +99,6 @@
     if (open) void withBackgrounds(refreshBackgrounds);
   });
 
-  const sizeLabel: Record<
-    TextSize,
-    "sizeSmall" | "sizeNormal" | "sizeLarge" | "sizeHuge"
-  > = {
-    small: "sizeSmall",
-    normal: "sizeNormal",
-    large: "sizeLarge",
-    huge: "sizeHuge",
-  };
-
   // Which translation EN, FR and EN + FR use. A language with a single one still
   // shows its select, so the settings always say what is on the slide.
   const languages: {
@@ -119,14 +107,6 @@
   }[] = [
     { language: "en", label: "settingsEnglishTranslation" },
     { language: "fr", label: "settingsFrenchTranslation" },
-  ];
-
-  const layouts: {
-    layout: BibleLayout;
-    label: "bibleTemplateStacked" | "bibleTemplateSplit";
-  }[] = [
-    { layout: "stacked", label: "bibleTemplateStacked" },
-    { layout: "split", label: "bibleTemplateSplit" },
   ];
 </script>
 
@@ -315,42 +295,6 @@
           </section>
 
           <section>
-            <span class="section-title">{$t("bibleTemplate")}</span>
-            <div class="templates">
-              {#each layouts as { layout, label } (layout)}
-                <button
-                  class="template"
-                  class:active={$bibleLayout === layout}
-                  aria-pressed={$bibleLayout === layout}
-                  onclick={() => bibleLayout.set(layout)}
-                >
-                  <!-- A tiny sketch of the slide, on the scripture background. -->
-                  <span class="sketch {layout}">
-                    {#if layout === "stacked"}
-                      <i class="s-title"></i>
-                      <i class="s-ref"></i>
-                      <i class="s-line"></i>
-                      <i class="s-line short"></i>
-                      <i class="s-gap"></i>
-                      <i class="s-line"></i>
-                      <i class="s-line short"></i>
-                    {:else}
-                      <i class="s-pill"></i>
-                      <i class="s-line"></i>
-                      <i class="s-line short"></i>
-                      <i class="s-rule"></i>
-                      <i class="s-pill"></i>
-                      <i class="s-line"></i>
-                      <i class="s-line short"></i>
-                    {/if}
-                  </span>
-                  <span class="template-name">{$t(label)}</span>
-                </button>
-              {/each}
-            </div>
-          </section>
-
-          <section>
             <span class="section-title">{$t("settingsBiblePosition")}</span>
             <AlignToolbar kind="bible" />
             <span class="field-label">{$t("settingsBiblePositionHint")}</span>
@@ -358,16 +302,26 @@
 
           <section>
             <span class="section-title">{$t("settingsBibleTextSize")}</span>
-            <div class="sizes" role="group">
-              {#each TEXT_SIZES as size (size)}
-                <button
-                  class:active={$slideSettings.bibleTextSize === size}
-                  aria-pressed={$slideSettings.bibleTextSize === size}
-                  onclick={() => setBibleTextSize(size)}
-                  >{$t(sizeLabel[size])}</button
-                >
-              {/each}
-            </div>
+            <label class="row">
+              <span>{$t("settingsBibleFontSize")}</span>
+              <!-- Committed on Enter or when leaving the field, like the fade. -->
+              <input
+                type="number"
+                class="fade-input"
+                min={BIBLE_FONT_RANGE.min}
+                max={BIBLE_FONT_RANGE.max}
+                step="1"
+                value={$slideSettings.bibleFontSize}
+                onchange={(event) => {
+                  const typed = event.currentTarget.valueAsNumber;
+                  if (Number.isFinite(typed)) setBibleFontSize(typed);
+                  event.currentTarget.value = String(
+                    $slideSettings.bibleFontSize,
+                  );
+                }}
+              />
+            </label>
+            <span class="field-label">{$t("settingsBibleFontSizeHint")}</span>
           </section>
         {:else}
           <section>
@@ -534,91 +488,6 @@
     font-weight: 600;
   }
 
-  .templates {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-
-  .template {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    height: auto;
-    padding: 0.35rem;
-    text-align: center;
-  }
-
-  .template.active {
-    border-color: var(--accent-line);
-    background: var(--accent-fill);
-  }
-
-  .template-name {
-    font-size: 0.75rem;
-  }
-
-  .template.active .template-name {
-    color: var(--accent);
-  }
-
-  .sketch {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    aspect-ratio: 16 / 9;
-    padding: 6px 10px;
-    border-radius: 3px;
-    background: #222 url("../../assets/scripture_bg.png") center / cover;
-  }
-
-  .sketch.split {
-    align-items: center;
-  }
-
-  .sketch i {
-    display: block;
-    height: 3px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.8);
-  }
-
-  .sketch .s-title {
-    width: 55%;
-    height: 5px;
-  }
-
-  .sketch .s-ref {
-    width: 30%;
-    background: #f2b632;
-  }
-
-  .sketch .s-line {
-    width: 90%;
-  }
-
-  .sketch .s-line.short {
-    width: 65%;
-  }
-
-  .sketch .s-gap {
-    height: 2px;
-    background: transparent;
-  }
-
-  .sketch .s-pill {
-    width: 40%;
-    height: 5px;
-    background: #f5c400;
-  }
-
-  .sketch .s-rule {
-    width: 100%;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.3);
-  }
-
   /* Sections keep their height and the popup scrolls, rather than squeezing them. */
   section {
     flex: none;
@@ -683,36 +552,6 @@
     width: 1.1rem;
     height: 1.1rem;
     accent-color: var(--accent-muted);
-  }
-
-  .sizes {
-    display: flex;
-  }
-
-  .sizes button {
-    flex: 1;
-    padding: 0 0.25rem;
-    border-radius: 0;
-    font-size: 0.8rem;
-  }
-
-  .sizes button:first-child {
-    border-radius: 6px 0 0 6px;
-  }
-
-  .sizes button:not(:first-child) {
-    margin-left: -1px;
-  }
-
-  .sizes button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
-
-  .sizes button.active {
-    position: relative;
-    border-color: var(--accent-line);
-    background: var(--accent-fill);
-    color: var(--accent);
   }
 
   .field-label {

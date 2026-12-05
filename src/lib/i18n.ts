@@ -74,6 +74,9 @@ const en = {
   settingsFooterText: "Footer text",
   settingsFooterHint: "Text between *stars* is shown small and yellow.",
   settingsBibleTextSize: "Verse text size",
+  settingsBibleFontSize: "Font size (pt)",
+  settingsBibleFontSizeHint:
+    "In points, as in PowerPoint. A passage too long for this size shrinks to fit.",
   settingsLyricsPosition: "Lyrics position",
   settingsBiblePosition: "Scripture position",
   settingsBiblePositionHint:
@@ -102,13 +105,6 @@ const en = {
   bgRemove: "Remove this background",
   bgAddHint:
     "JPG, PNG or WebP, ideally 1920 × 1080. LiteShow keeps its own copy, and removing it leaves your original file alone.",
-  sizeSmall: "Small",
-  sizeNormal: "Normal",
-  sizeLarge: "Large",
-  sizeHuge: "Huge",
-  bibleTemplate: "Slide template",
-  bibleTemplateStacked: "Stacked",
-  bibleTemplateSplit: "One block per language",
   bibleLanguages: "Languages",
   bibleVersions: "{language} version",
   bibleEn: "English",
@@ -132,17 +128,16 @@ const en = {
   dictionaryError:
     "Can't reach the dictionary. Check the internet connection and try again.",
   lyricsSearch: "Find a song (title or words)",
-  lyricsSearchPlaceholder: "Title",
   lyricsAdd: "Add a song",
   lyricsMine: "mine",
   lyricsEmpty: 'No song yet. Use "Add a song" and paste the lyrics.',
   lyricsNoMatch: "No song matches.",
-  lyricsPick: "Pick a song on the left, then click a slide to project it.",
+  lyricsPick: "Pick a song on the left, then click a slide to preview it.",
   lyricsQueueAdd: "Add the song to the queue",
   lyricsQueued: "Already in the queue",
   lyricsQueueEmpty: "Nothing queued. Pick a song and press + to line it up.",
   lyricsPickHint:
-    "A click projects the slide. Arrow keys move to the next or previous one.",
+    "A click previews the slide; double-click, Enter or Project shows it. Arrow keys project the next or previous one.",
   lyricsEdit: "Edit",
   lyricsEditCopy: "Edit a copy",
   lyricsDelete: "Delete",
@@ -159,7 +154,6 @@ const en = {
   lyricsAddSlide: "Add a slide",
   lyricsDuplicate: "Duplicate this slide",
   lyricsRemove: "Remove this slide",
-  lyricsLive: "On screen",
   bibleChapters: "Chapters",
   bibleVerses: "Verses",
   bibleOldTestament: "Old Testament",
@@ -285,6 +279,9 @@ const fr: Record<MessageKey, string> = {
   settingsFooterText: "Texte de la devise",
   settingsFooterHint: "Le texte entre *étoiles* est petit et jaune.",
   settingsBibleTextSize: "Taille du texte biblique",
+  settingsBibleFontSize: "Taille de police (pt)",
+  settingsBibleFontSizeHint:
+    "En points, comme dans PowerPoint. Un passage trop long pour cette taille rétrécit pour tenir.",
   settingsLyricsPosition: "Position des paroles",
   settingsBiblePosition: "Position des versets",
   settingsBiblePositionHint:
@@ -313,13 +310,6 @@ const fr: Record<MessageKey, string> = {
   bgRemove: "Retirer ce fond",
   bgAddHint:
     "JPG, PNG ou WebP, idéalement en 1920 × 1080. LiteShow garde sa propre copie : la retirer ne touche pas à ton fichier d'origine.",
-  sizeSmall: "Petit",
-  sizeNormal: "Normal",
-  sizeLarge: "Grand",
-  sizeHuge: "Très grand",
-  bibleTemplate: "Modèle de diapo",
-  bibleTemplateStacked: "Empilé",
-  bibleTemplateSplit: "Un bloc par langue",
   bibleLanguages: "Langues",
   bibleVersions: "Version {language}",
   bibleEn: "Anglais",
@@ -343,20 +333,19 @@ const fr: Record<MessageKey, string> = {
   dictionaryError:
     "Impossible de joindre le dictionnaire. Vérifie la connexion internet et réessaie.",
   lyricsSearch: "Chercher un chant (titre ou paroles)",
-  lyricsSearchPlaceholder: "Titre",
   lyricsAdd: "Ajouter un chant",
   lyricsMine: "à moi",
   lyricsEmpty:
     "Aucun chant pour l'instant. Utilise « Ajouter un chant » et colle les paroles.",
   lyricsNoMatch: "Aucun chant ne correspond.",
   lyricsPick:
-    "Choisis un chant à gauche, puis clique une diapo pour la projeter.",
+    "Choisis un chant à gauche, puis clique une diapo pour la voir en aperçu.",
   lyricsQueueAdd: "Mettre le chant en file d'attente",
   lyricsQueued: "Déjà dans la file d'attente",
   lyricsQueueEmpty:
     "Rien en attente. Choisis un chant et appuie sur + pour le mettre en file.",
   lyricsPickHint:
-    "Un clic projette la diapo. Les flèches passent à la suivante ou à la précédente.",
+    "Un clic met la diapo en aperçu ; double-clic, Entrée ou Projeter l'affiche. Les flèches projettent la suivante ou la précédente.",
   lyricsEdit: "Modifier",
   lyricsEditCopy: "Modifier une copie",
   lyricsDelete: "Supprimer",
@@ -373,7 +362,6 @@ const fr: Record<MessageKey, string> = {
   lyricsAddSlide: "Ajouter une diapo",
   lyricsDuplicate: "Dupliquer cette diapo",
   lyricsRemove: "Supprimer cette diapo",
-  lyricsLive: "À l'écran",
   bibleChapters: "Chapitres",
   bibleVerses: "Versets",
   bibleOldTestament: "Ancien Testament",

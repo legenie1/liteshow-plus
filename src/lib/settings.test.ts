@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   backgroundTitle,
+  clampBibleFont,
   clampFade,
   customBackground,
   customName,
@@ -24,14 +25,28 @@ describe("parseSettings", () => {
     const stored = JSON.stringify({
       backgrounds: { bible: "black", prayer: "nope" },
       footers: { bible: true, lyrics: "yes" },
-      bibleTextSize: "huge",
+      bibleFontSize: 48,
     });
     const settings = parseSettings(stored);
     expect(settings.backgrounds.bible).toBe("black");
     expect(settings.backgrounds.prayer).toBe("green");
     expect(settings.footers.bible).toBe(true);
     expect(settings.footers.lyrics).toBe(true);
-    expect(settings.bibleTextSize).toBe("huge");
+    expect(settings.bibleFontSize).toBe(48);
+  });
+
+  it("turns the old size buttons into points", () => {
+    expect(
+      parseSettings(JSON.stringify({ bibleTextSize: "huge" })).bibleFontSize,
+    ).toBe(42);
+    expect(parseSettings(null).bibleFontSize).toBe(30);
+  });
+
+  it("keeps the verse size in whole points inside the range", () => {
+    expect(clampBibleFont(44.6)).toBe(45);
+    expect(clampBibleFont(2)).toBe(12);
+    expect(clampBibleFont(500)).toBe(120);
+    expect(clampBibleFont("big")).toBe(30);
   });
 
   it("keeps a custom footer text, even an empty one", () => {

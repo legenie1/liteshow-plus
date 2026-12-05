@@ -341,6 +341,7 @@
       onselect={(id) => (selectedId = id)}
       onproject={(item) => projectPoint(item.passage)}
       onmove={prayerQueue.move}
+      onmoveto={prayerQueue.moveTo}
       onremove={prayerQueue.remove}
       onclear={prayerQueue.clear}
     />

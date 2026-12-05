@@ -58,6 +58,25 @@ export function moveItem(
   return next;
 }
 
+/**
+ * Moves an item to a position of the list it ends up in (0 = first), as a drag
+ * and drop does. An unknown id, or a move that changes nothing, keeps the queue.
+ */
+export function moveItemTo(
+  queue: QueueItem[],
+  id: string,
+  index: number,
+): QueueItem[] {
+  const from = queue.findIndex((item) => item.id === id);
+  if (from < 0) return queue;
+  const to = Math.min(Math.max(Math.round(index), 0), queue.length - 1);
+  if (to === from) return queue;
+  const next = [...queue];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
 /** The verse text of a queued slide, without highlight marks, for the list. */
 export function snippet(passage: PrayerPoint): string {
   const texts = passage.passages?.length

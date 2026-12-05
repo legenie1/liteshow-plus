@@ -2,6 +2,7 @@ import { writable } from "svelte/store";
 import {
   addItem,
   moveItem,
+  moveItemTo,
   parseQueue,
   removeItem,
   updateItem,
@@ -43,6 +44,9 @@ function createQueue(key: string) {
     remove: (id: string) => update((queue) => removeItem(queue, id)),
     move: (id: string, delta: -1 | 1) =>
       update((queue) => moveItem(queue, id, delta)),
+    /** Puts an item at a position of the list, after a drag and drop. */
+    moveTo: (id: string, index: number) =>
+      update((queue) => moveItemTo(queue, id, index)),
     clear: () => set([]),
   };
 }

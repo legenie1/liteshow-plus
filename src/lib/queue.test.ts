@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addItem,
   moveItem,
+  moveItemTo,
   parseQueue,
   removeItem,
   snippet,
@@ -41,6 +42,32 @@ describe("addItem with a chosen id", () => {
   it("queues a song once, even if its first slide changed since", () => {
     const first = addItem([], point("Song", "v1"), "song-1");
     expect(addItem(first, point("Song", "edited"), "song-1")).toBe(first);
+  });
+});
+
+describe("moveItemTo", () => {
+  const ids = (queue: QueueItem[]) => queue.map((i) => i.id);
+
+  it("puts an item at the position it is dropped at", () => {
+    expect(ids(moveItemTo(items("a", "b", "c", "d"), "a", 2))).toEqual([
+      "b",
+      "c",
+      "a",
+      "d",
+    ]);
+    expect(ids(moveItemTo(items("a", "b", "c", "d"), "d", 0))).toEqual([
+      "d",
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("keeps the queue for an unknown id or a drop in place", () => {
+    const queue = items("a", "b");
+    expect(moveItemTo(queue, "x", 0)).toBe(queue);
+    expect(moveItemTo(queue, "b", 1)).toBe(queue);
+    expect(ids(moveItemTo(queue, "a", 9))).toEqual(["b", "a"]);
   });
 });
 

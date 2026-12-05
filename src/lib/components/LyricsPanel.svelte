@@ -83,10 +83,23 @@
   const passages = $derived(
     selected ? sections.map((s) => sectionPassage(selected, s)) : [],
   );
-  // The preview follows the mouse over the slides, so one can be seen before it
-  // is clicked (a click projects it); otherwise it shows the chosen slide.
-  let hovered = $state<number | null>(null);
-  const preview = $derived(passages[hovered ?? $lyricsSection ?? -1] ?? null);
+  // A click puts a slide in the preview, where it can be checked before anyone
+  // sees it; a double click, Enter or "Project" sends it to the projector. With
+  // nothing clicked yet, the preview shows the slide on screen.
+  let previewIndex = $state<number | null>(null);
+  const preview = $derived(
+    passages[previewIndex ?? $lyricsSection ?? -1] ?? null,
+  );
+  const previewLive = $derived(
+    preview !== null &&
+      $currentPrayer !== null &&
+      JSON.stringify($currentPrayer) === JSON.stringify(preview),
+  );
+  // Another song starts with an empty preview.
+  $effect(() => {
+    void $lyricsSongId;
+    previewIndex = null;
+  });
   const isLive = (index: number) =>
     $currentPrayer !== null &&
     JSON.stringify($currentPrayer) === JSON.stringify(passages[index]);
@@ -149,11 +162,12 @@
     confirmingDelete = false;
   }
 
-  // One click puts a slide on screen: during worship there is no time for a
-  // separate "project" step.
+  // Projects a slide (double click, Enter, "Project", arrow keys); the preview
+  // follows it.
   async function projectSection(index: number) {
     const passage = passages[index];
     if (!passage) return;
+    previewIndex = index;
     lyricsSection.set(index);
     selectPrayer(passage);
     // Moving with the arrow keys must keep the slide in view in a long song.
@@ -267,6 +281,18 @@
     const target = event.target as HTMLElement | null;
     if (draft || target?.closest("input, textarea, select")) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Enter projects the slide in the preview (not when a button has the focus:
+    // there Enter is that button's own click).
+    if (event.key === "Enter") {
+      if (target?.closest("button:not(.slide)")) return;
+      const index = previewIndex ?? $lyricsSection;
+      if (index === null || !passages[index]) return;
+      event.preventDefault();
+      projectSection(index);
+      return;
+    }
+    // The arrows still go straight to the next slide on screen: during worship
+    // there is no time for a separate step.
     const delta =
       event.key === "ArrowRight" || event.key === "ArrowDown"
         ? 1
@@ -285,10 +311,10 @@
 <div class="lyrics">
   <section class="songs-pane">
     <div class="field">
-      <label for="lyrics-filter">{$t("lyricsSearch")}</label>
       <input
         id="lyrics-filter"
-        placeholder={$t("lyricsSearchPlaceholder")}
+        placeholder={$t("lyricsSearch")}
+        aria-label={$t("lyricsSearch")}
         autocomplete="off"
         spellcheck="false"
         bind:value={filter}
@@ -319,87 +345,11 @@
         </p>
       {/each}
     </div>
-
-    <div class="queue-box">
-      <QueueList
-        items={queued}
-        selectedId={$lyricsSongId}
-        isLive={queueLive}
-        onselect={queueSelect}
-        onproject={queueProject}
-        onmove={songQueue.move}
-        onremove={songQueue.remove}
-        onclear={songQueue.clear}
-        empty={$t("lyricsQueueEmpty")}
-      />
-    </div>
   </section>
 
-  {#if draft}
-    <section class="editor">
-      <div class="field">
-        <label for="lyrics-title">{$t("lyricsTitle")}</label>
-        <input id="lyrics-title" bind:value={draft.title} />
-      </div>
-
-      <!-- One row per slide, as in the song editor: a label and its lyrics.
-           Ctrl+Enter adds a row below; the keys are handled once, here. -->
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="rows" bind:this={editorRows} onkeydown={onRowsKeydown}>
-        {#each draft.rows as row, index (row.key)}
-          <div class="row kind-{kindOf(row)}" data-row={index}>
-            <span class="num">{index + 1}</span>
-            <span class="body">
-              <span class="bar">
-                <input
-                  class="label-input"
-                  placeholder={$t("lyricsLabel")}
-                  aria-label={$t("lyricsLabel")}
-                  autocomplete="off"
-                  spellcheck="false"
-                  bind:value={row.label}
-                />
-                <span class="row-actions">
-                  <button
-                    class="icon"
-                    title={$t("lyricsDuplicate")}
-                    aria-label={$t("lyricsDuplicate")}
-                    onclick={() => duplicateRow(index)}>⧉</button
-                  >
-                  <button
-                    class="icon"
-                    title={$t("lyricsRemove")}
-                    aria-label={$t("lyricsRemove")}
-                    onclick={() => removeRow(index)}>×</button
-                  >
-                </span>
-              </span>
-              <textarea
-                class="lines-input"
-                placeholder={$t("lyricsText")}
-                aria-label={$t("lyricsText")}
-                bind:value={row.text}></textarea>
-            </span>
-          </div>
-        {/each}
-      </div>
-      <p class="message">{$t("lyricsFormatHint")}</p>
-      {#if !draftValid && (draft.title !== "" || draftLyrics !== "")}
-        <p class="message error">{$t("lyricsInvalid")}</p>
-      {/if}
-      <div class="actions">
-        <button class="primary" disabled={!draftValid} onclick={save}
-          >{$t("lyricsSave")}</button
-        >
-        <button onclick={() => draft && addRow(draft.rows.length - 1)}
-          >{$t("lyricsAddSlide")}</button
-        >
-        <button onclick={() => (draft = null)}>{$t("lyricsCancel")}</button>
-      </div>
-    </section>
-  {:else if selected}
-    <!-- Like a song editor: the slides stacked in order, each with a coloured
-         label bar, a number, and its full lyrics. -->
+  {#if selected}
+    <!-- The slides in order, in one panel: a row per slide, its section name in
+         the section's colour, then its full lyrics. -->
     <section class="slides-pane">
       <div class="head">
         <h2 title={selected.title}>{selected.title}</h2>
@@ -436,21 +386,19 @@
           <button
             class="slide kind-{section.kind}"
             class:unnamed={!section.label}
-            class:active={$lyricsSection === index}
+            class:active={(previewIndex ?? $lyricsSection) === index}
             class:live={isLive(index)}
-            aria-pressed={$lyricsSection === index}
-            onclick={() => projectSection(index)}
-            onmouseenter={() => (hovered = index)}
-            onmouseleave={() => (hovered = null)}
+            aria-pressed={(previewIndex ?? $lyricsSection) === index}
+            onclick={() => (previewIndex = index)}
+            ondblclick={() => projectSection(index)}
           >
-            <span class="num">
-              {index + 1}
-              {#if isLive(index)}<i class="dot" title={$t("lyricsLive")}
-                ></i>{/if}
-            </span>
-            <span class="body">
-              {#if section.label}<span class="bar">{section.label}</span>{/if}
-              <span class="lines">{section.text}</span>
+            <!-- The tag sits in the corner, out of the flow: going live must not
+                 change the row's height and shake the list. -->
+            {#if isLive(index)}<span class="s-live">{$t("live")}</span>{/if}
+            <span class="s-body">
+              {#if section.label}<span class="s-label">{section.label}</span
+                >{/if}
+              <span class="s-lines">{section.text}</span>
             </span>
           </button>
         {/each}
@@ -460,7 +408,17 @@
     <section class="preview-pane">
       <div class="preview-head">
         <span class="label">{$t("prayerPreview")}</span>
+        <span class="spacer"></span>
         <AlignToolbar kind="lyrics" />
+        <button
+          class="primary project"
+          class:live={previewLive}
+          disabled={!preview}
+          onclick={() => {
+            const index = previewIndex ?? $lyricsSection;
+            if (index !== null) projectSection(index);
+          }}>{$t("prayerProject")}</button
+        >
       </div>
       <div class="stage">
         {#if preview}
@@ -482,11 +440,104 @@
       <p class="message">{$t("lyricsPick")}</p>
     </section>
   {/if}
+  <!-- The song editor opens above the tab, so nothing behind it moves. It only
+       closes through Save or Cancel: a stray click must not lose typed lyrics. -->
+  {#if draft}
+    <div class="backdrop" role="presentation">
+      <div
+        class="dialog editor"
+        role="dialog"
+        aria-modal="true"
+        aria-label={$t(draft.id === null ? "lyricsAdd" : "lyricsEdit")}
+      >
+        <h2 class="dialog-title">
+          {$t(draft.id === null ? "lyricsAdd" : "lyricsEdit")}
+        </h2>
+        <div class="field">
+          <label for="lyrics-title">{$t("lyricsTitle")}</label>
+          <input id="lyrics-title" bind:value={draft.title} />
+        </div>
+
+        <!-- One row per slide, as in the song editor: a label and its lyrics.
+               Ctrl+Enter adds a row below; the keys are handled once, here. -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="rows" bind:this={editorRows} onkeydown={onRowsKeydown}>
+          {#each draft.rows as row, index (row.key)}
+            <div class="row kind-{kindOf(row)}" data-row={index}>
+              <span class="num">{index + 1}</span>
+              <span class="body">
+                <span class="bar">
+                  <input
+                    class="label-input"
+                    placeholder={$t("lyricsLabel")}
+                    aria-label={$t("lyricsLabel")}
+                    autocomplete="off"
+                    spellcheck="false"
+                    bind:value={row.label}
+                  />
+                  <span class="row-actions">
+                    <button
+                      class="icon"
+                      title={$t("lyricsDuplicate")}
+                      aria-label={$t("lyricsDuplicate")}
+                      onclick={() => duplicateRow(index)}>⧉</button
+                    >
+                    <button
+                      class="icon"
+                      title={$t("lyricsRemove")}
+                      aria-label={$t("lyricsRemove")}
+                      onclick={() => removeRow(index)}>×</button
+                    >
+                  </span>
+                </span>
+                <textarea
+                  class="lines-input"
+                  placeholder={$t("lyricsText")}
+                  aria-label={$t("lyricsText")}
+                  bind:value={row.text}></textarea>
+              </span>
+            </div>
+          {/each}
+        </div>
+        <p class="message">{$t("lyricsFormatHint")}</p>
+        {#if !draftValid && (draft.title !== "" || draftLyrics !== "")}
+          <p class="message error">{$t("lyricsInvalid")}</p>
+        {/if}
+        <div class="actions">
+          <button class="primary" disabled={!draftValid} onclick={save}
+            >{$t("lyricsSave")}</button
+          >
+          <button onclick={() => draft && addRow(draft.rows.length - 1)}
+            >{$t("lyricsAddSlide")}</button
+          >
+          <button onclick={() => (draft = null)}>{$t("lyricsCancel")}</button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  <!-- The queue of songs for the service: a column of its own on a wide window,
+       under the songs otherwise, so a full service list stays in view. -->
+  <section class="queue-pane">
+    <QueueList
+      items={queued}
+      selectedId={$lyricsSongId}
+      isLive={queueLive}
+      onselect={queueSelect}
+      onproject={queueProject}
+      onmove={songQueue.move}
+      onmoveto={songQueue.moveTo}
+      onremove={songQueue.remove}
+      onclear={songQueue.clear}
+      empty={$t("lyricsQueueEmpty")}
+    />
+  </section>
 </div>
 
 <style>
-  /* Three panes on a wide window: songs, slides, preview. Narrower, the preview
-     moves above the slides; on a phone-width window everything stacks. */
+  /* Four panes on a wide window: songs, slides, preview, queue. Narrower, the
+     queue shares the left column with the songs, then the preview moves above
+     the slides; on a phone-width window everything stacks. */
   .lyrics {
     /* The preview and the live slide share the column's height: each is as wide as
        half the window's height allows (16:9). The slides take the spare width. */
@@ -496,8 +547,9 @@
     display: grid;
     grid-template-columns:
       minmax(12rem, 16rem) minmax(17rem, 1fr)
-      minmax(0, var(--stage-w));
-    grid-template-areas: "songs slides preview";
+      minmax(0, var(--stage-w)) minmax(15rem, 20rem);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "songs slides preview queue";
     gap: 1.25rem;
     padding: 1rem;
     overflow: hidden;
@@ -524,20 +576,20 @@
   .preview-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
     width: min(100%, var(--stage-w));
     height: 1.9rem;
   }
 
-  /* The queue sits under the list of songs, in its own rectangle. */
-  .queue-box {
+  /* The queue fills its whole area, top to bottom. */
+  .queue-pane {
+    grid-area: queue;
     display: flex;
-    flex: none;
     flex-direction: column;
-    height: 14rem;
+    min-width: 0;
+    min-height: 0;
     --queue-gap: 0;
-    --queue-min: 5rem;
+    --queue-min: 8rem;
   }
 
   .plus {
@@ -551,22 +603,33 @@
     margin-top: 0.25rem;
   }
 
-  .editor,
+  /* The editor and the "pick a song" message take the slides and preview room. */
   .empty {
-    grid-column: 2 / -1;
+    grid-column: slides-start / preview-end;
+    grid-row: slides-start / slides-end;
+  }
+
+  /* No room for a fourth column: the queue takes the lower half of the left one. */
+  @media (max-width: 1300px) {
+    .lyrics {
+      grid-template-columns:
+        minmax(12rem, 16rem) minmax(17rem, 1fr)
+        minmax(0, var(--stage-w));
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "songs slides preview"
+        "queue slides preview";
+    }
   }
 
   @media (max-width: 1000px) {
     .lyrics {
       grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
       grid-template-areas:
         "songs preview"
-        "songs slides";
-    }
-
-    .songs-pane {
-      grid-row: 1 / -1;
+        "songs slides"
+        "queue slides";
     }
 
     .preview-pane {
@@ -581,9 +644,14 @@
       grid-auto-rows: min-content;
       grid-template-areas:
         "songs"
+        "queue"
         "preview"
         "slides";
       overflow-y: auto;
+    }
+
+    .queue-pane {
+      min-height: 14rem;
     }
 
     .songs {
@@ -591,9 +659,9 @@
       flex: none;
     }
 
-    .editor,
     .empty {
       grid-column: 1;
+      grid-row: auto;
     }
   }
 
@@ -672,6 +740,19 @@
     border-color: var(--accent-line);
     background: var(--accent-fill);
     color: var(--accent);
+  }
+
+  /* Already on screen: the button stays, quieter. */
+  .primary.live {
+    background: transparent;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .project {
+    min-width: 6.5rem;
   }
 
   .danger {
@@ -874,18 +955,6 @@
     outline: none;
   }
 
-  .slide {
-    flex: none;
-    display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
-    height: auto;
-    padding: 0;
-    overflow: hidden;
-    border-radius: 4px;
-    background: #202020;
-    text-align: left;
-  }
-
   .num {
     display: flex;
     flex-direction: column;
@@ -927,41 +996,154 @@
     background: #1f6f78;
   }
 
-  /* No label, so no bar: a thin grey edge keeps the slides visibly separate. */
-  .slide.unnamed .body {
-    border-top: 3px solid #555;
-  }
-
-  .lines {
-    padding: 0.4rem 0.6rem 0.55rem;
-    color: #e2e2e2;
-    font-size: 0.85rem;
-    line-height: 1.45;
-    white-space: pre-line;
-  }
-
-  .slide.active {
-    border-color: var(--accent-line);
-  }
-
-  .slide.active .num {
-    background: var(--accent-fill);
-    color: var(--accent);
-  }
-
-  /* The slide on screen right now. */
-  .dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: #ff5a5f;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
-  }
-
   .placeholder {
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 1px dashed var(--line);
     border-radius: 4px;
+  }
+
+  /* The slides list: one panel, a row per slide, lines between the rows. */
+  .slides {
+    gap: 1px;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #1c1c1c;
+  }
+
+  .slide {
+    position: relative;
+    flex: none;
+    display: grid;
+    height: auto;
+    /* Room on the right, on every row, for the corner tag. */
+    padding: 0.6rem 4rem 0.65rem 0.85rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    text-align: left;
+  }
+
+  .slide + .slide::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 0.75rem;
+    left: 0.75rem;
+    height: 1px;
+    background: #2a2a2a;
+  }
+
+  /* No line next to a highlighted row: its own outline is enough. */
+  .slide.active::before,
+  .slide.active + .slide::before,
+  .slide.live::before,
+  .slide.live + .slide::before {
+    display: none;
+  }
+
+  .slide:hover {
+    border-color: transparent;
+    background: #242424;
+  }
+
+  /* In the preview, like the chosen row in the photo of the reference app. */
+  .slide.active {
+    border-color: var(--accent-line);
+    background: var(--accent-row);
+  }
+
+  /* On screen: the on-air green, as in the queue. */
+  .slide.live {
+    border-color: rgba(47, 191, 113, 0.55);
+  }
+
+  /* Each kind of section has its colour, used by its name. */
+  .kind-verse {
+    --kind: #d9a520;
+  }
+
+  .kind-chorus {
+    --kind: #d1588f;
+  }
+
+  .kind-bridge {
+    --kind: #2fb3bf;
+  }
+
+  .s-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .s-label {
+    color: var(--kind, var(--muted));
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .s-live {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: #2fbf71;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .s-live::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .s-lines {
+    color: #e6e6e6;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+
+  /* The song editor's window, as the shortcuts one: dimmed tab behind. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .dialog {
+    box-sizing: border-box;
+    width: min(52rem, calc(100vw - 2rem));
+    height: min(48rem, calc(100vh - 3rem));
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #1e1e1e;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+
+  .dialog-title {
+    flex: none;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  /* Save and Cancel stay at the bottom, the slides scroll above them. */
+  .dialog .actions {
+    justify-content: flex-end;
   }
 </style>

@@ -3,7 +3,7 @@
   import { backgroundUrls } from "$lib/stores/backgrounds";
   import { tokenize } from "$lib/highlight";
   import { splitFooter } from "$lib/prayer";
-  import { TEXT_SCALE } from "$lib/settings";
+  import { BIBLE_FONT_RANGE } from "$lib/settings";
   import { slideSettings } from "$lib/stores/settings";
   import type { PrayerPoint } from "$lib/types";
 
@@ -23,24 +23,41 @@
   );
   const showFooter = $derived($slideSettings.footers[kind]);
   const footerText = $derived($slideSettings.footerText.trim());
-  const baseScale = $derived(
-    kind === "bible" ? TEXT_SCALE[$slideSettings.bibleTextSize] : 1,
+  // The verse size set in points, as a factor of the 30 pt the CSS is drawn at.
+  // It sizes the verse only: the reference stays at its own size, never above it.
+  const verseScale = $derived(
+    kind === "bible"
+      ? $slideSettings.bibleFontSize / BIBLE_FONT_RANGE.default
+      : 1,
   );
+
+  /** The smallest a long text may shrink to. */
+  const MIN_SCALE = 0.4;
 
   let slide = $state<HTMLDivElement>();
   let content = $state<HTMLDivElement>();
 
   // Every size below is in container units, so the slide looks the same in the
-  // preview and on the projector. Only a long text needs shrinking: `--fit` scales
-  // all the text sizes until the column no longer overflows.
+  // preview and on the projector. `--fit` shrinks all the text sizes together
+  // when a long text overflows, rather than letting it be cut off.
+
   function fit() {
     if (!content) return;
-    let scale = baseScale;
-    content.style.setProperty("--fit", String(scale));
-    while (content.scrollHeight > content.clientHeight + 1 && scale > 0.4) {
-      scale -= 0.03;
-      content.style.setProperty("--fit", String(scale));
+    const node = content;
+    const overflows = (scale: number) => {
+      node.style.setProperty("--fit", String(scale));
+      return node.scrollHeight > node.clientHeight + 1;
+    };
+    if (!overflows(1)) return;
+    // Binary search for the largest scale that fits (a few layouts, not dozens).
+    let low = MIN_SCALE;
+    let high = 1;
+    for (let i = 0; i < 10; i++) {
+      const middle = (low + high) / 2;
+      if (overflows(middle)) high = middle;
+      else low = middle;
     }
+    node.style.setProperty("--fit", String(low));
   }
 
   // Only lyrics and scriptures can be moved up or down.
@@ -63,7 +80,7 @@
       prayer.verse,
       passages,
       content,
-      baseScale,
+      verseScale,
       // The position changes the room the text has, so the fit starts again.
       align,
     ];
@@ -103,6 +120,7 @@
   class:chalkboard={backgroundId === "chalkboard"}
   style:--background={background.url ? `url(${background.url})` : "none"}
   style:--veil={background.veil}
+  style:--verse-scale={verseScale}
 >
   {#if prayer.number.trim()}
     <span class="badge">{prayer.number.trim()}</span>
@@ -189,12 +207,13 @@
     right: 15cqw;
   }
 
-  /* Split template: centred, the text clear of the logo on both sides. */
+  /* Split template: centred, with tight margins so the text reads from the back
+     of a large hall (the centred pill stays clear of a corner logo). */
   .content.split {
-    top: 8cqw;
+    top: 5cqw;
     bottom: 6cqw;
-    left: 8cqw;
-    right: 8cqw;
+    left: 5cqw;
+    right: 5cqw;
     display: flex;
     flex-direction: column;
   }
@@ -210,26 +229,30 @@
   }
 
   .pill {
-    padding: calc(0.5cqw * var(--fit, 1)) calc(2cqw * var(--fit, 1));
+    padding: calc(0.5cqw * var(--verse-scale, 1) * var(--fit, 1))
+      calc(2cqw * var(--verse-scale, 1) * var(--fit, 1));
     border-radius: 0.6cqw;
     background: #f5c400;
     color: #1a1a1a;
-    font-size: calc(2.3cqw * var(--fit, 1));
+    /* A fixed share of the verse (about three quarters): it grows and shrinks
+       with it, so it stays readable and never outgrows the text. */
+    font-size: calc(2.3cqw * var(--verse-scale, 1) * var(--fit, 1));
     font-weight: 800;
     text-transform: uppercase;
     text-shadow: none;
   }
 
   .split-verse {
-    margin-top: calc(1.2cqw * var(--fit, 1));
-    font-size: calc(3.1cqw * var(--fit, 1));
+    margin-top: calc(0.8cqw * var(--fit, 1));
+    /* 30 pt on a 960 pt wide slide, times the size setting: the points are exact. */
+    font-size: calc(3.125cqw * var(--verse-scale, 1) * var(--fit, 1));
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.18;
   }
 
   hr {
     width: 100%;
-    margin: calc(1.6cqw * var(--fit, 1)) 0;
+    margin: calc(1.1cqw * var(--fit, 1)) 0;
     border: none;
     border-top: 0.12cqw solid rgba(255, 255, 255, 0.25);
   }
@@ -364,10 +387,20 @@
     margin-bottom: auto;
   }
 
-  /* Top leaves the lower third to the picture (a banner, account numbers): a long
-     passage shrinks to stay above it. */
+  /* Top leaves a strip at the bottom to the picture (a logo, a short banner): a
+     long passage shrinks to stay above it. Kept narrow so the text stays large. */
   .content.bible[data-align="top"] {
-    bottom: 18cqw;
+    bottom: 10cqw;
+  }
+
+  /* A Bible slide queued before the one-block template: its heading and its
+     translations line follow the verse, a little smaller. */
+  .bible .title {
+    font-size: calc(2.6cqw * var(--verse-scale, 1) * var(--fit, 1));
+  }
+
+  .bible .reference {
+    font-size: calc(2.3cqw * var(--verse-scale, 1) * var(--fit, 1));
   }
 
   .scripture {
@@ -384,7 +417,7 @@
   }
 
   .verse {
-    font-size: calc(2.85cqw * var(--fit, 1));
+    font-size: calc(2.85cqw * var(--verse-scale, 1) * var(--fit, 1));
     line-height: 1.32;
   }
 

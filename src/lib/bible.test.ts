@@ -11,6 +11,7 @@ import {
   parseLooseReference,
   parsePartial,
   parseReference,
+  sanitizeReference,
   scriptureFor,
   searchVerses,
   type BibleText,
@@ -45,6 +46,22 @@ describe("findBook", () => {
     expect(findBook("phi")).toBeNull();
     expect(findBook("xyz")).toBeNull();
     expect(findBook("")).toBeNull();
+  });
+});
+
+describe("sanitizeReference", () => {
+  it("drops letters typed after the chapter number", () => {
+    expect(sanitizeReference("Joshua 1:8xdfdf")).toBe("Joshua 1:8");
+    expect(sanitizeReference("Joshua 1x:8")).toBe("Joshua 1:8");
+    expect(sanitizeReference("Jean 3.16-18 ")).toBe("Jean 3.16-18 ");
+  });
+
+  it("leaves the book name free, numbered or not", () => {
+    expect(sanitizeReference("1 Cor 13:4")).toBe("1 Cor 13:4");
+    expect(sanitizeReference("I John 4:8")).toBe("I John 4:8");
+    expect(sanitizeReference("Song of Solomon")).toBe("Song of Solomon");
+    expect(sanitizeReference("1 ")).toBe("1 ");
+    expect(sanitizeReference("")).toBe("");
   });
 });
 
@@ -298,23 +315,19 @@ describe("buildPassage", () => {
   texts.Darby[JOHN] = [[], [], ["fr1", "fr2"]];
   const ref = { book: JOHN, chapter: 3, from: 1, to: 1 };
 
-  it("stacks the translations on one slide", () => {
-    expect(buildPassage(ref, BOTH, texts)).toEqual({
+  it("gives each translation its own labelled block", () => {
+    expect(buildPassage(ref, BOTH, texts)).toMatchObject({
       number: "",
       text: "John 3:1 · Jean 3:1",
       reference: "KJV · Darby",
       verse: "en1\n\nfr1",
       kind: "bible",
-      passages: [],
     });
-  });
-
-  it("gives each translation its own block in the split template", () => {
-    expect(buildPassage(ref, BOTH, texts, "split")?.passages).toEqual([
+    expect(buildPassage(ref, BOTH, texts)?.passages).toEqual([
       { label: "John 3:1 (KJV)", verse: "en1" },
       { label: "Jean 3:1 (Darby)", verse: "fr1" },
     ]);
-    expect(buildPassage(ref, EN, texts, "split")?.passages).toEqual([
+    expect(buildPassage(ref, EN, texts)?.passages).toEqual([
       { label: "John 3:1 (KJV)", verse: "en1" },
     ]);
   });
@@ -346,7 +359,7 @@ describe("buildPassage", () => {
   it("takes any translation, in the order chosen", () => {
     const more = { ...texts, MSG: [] as BibleText };
     more.MSG[JOHN] = [[], [], ["msg1"]];
-    const passage = buildPassage(ref, [MSG, KJV], more, "split");
+    const passage = buildPassage(ref, [MSG, KJV], more);
     expect(passage?.text).toBe("John 3:1");
     expect(passage?.reference).toBe("MSG · KJV");
     expect(passage?.passages?.map((p) => p.label)).toEqual([

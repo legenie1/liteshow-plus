@@ -1,8 +1,6 @@
 import { derived, writable } from "svelte/store";
 import {
-  BIBLE_LAYOUTS,
   type BibleLanguage,
-  type BibleLayout,
   type BibleText,
   type BibleTexts,
   type Translation,
@@ -95,28 +93,6 @@ export const activeTranslations = derived(
 export const selectedTranslations = derived(activeTranslations, (list) =>
   list.map((translation) => translation.id),
 );
-
-const LAYOUT_KEY = "liteshow.bibleLayout";
-
-function readLayout(): BibleLayout {
-  try {
-    const stored = localStorage.getItem(LAYOUT_KEY);
-    if (BIBLE_LAYOUTS.includes(stored as BibleLayout))
-      return stored as BibleLayout;
-  } catch {
-    // Same acceptable degradation as the remembered monitor.
-  }
-  return "stacked";
-}
-
-export const bibleLayout = writable<BibleLayout>(readLayout());
-bibleLayout.subscribe((layout) => {
-  try {
-    localStorage.setItem(LAYOUT_KEY, layout);
-  } catch {
-    // Same acceptable degradation as the remembered monitor.
-  }
-});
 
 // Kept across tab switches, like the prayer draft.
 export const bibleQuery = writable("");

@@ -1,5 +1,6 @@
 import { writable } from "svelte/store";
 import {
+  clampBibleFont,
   clampFade,
   DEFAULT_SETTINGS,
   KINDS,
@@ -7,7 +8,6 @@ import {
   type BackgroundId,
   type LyricsAlign,
   type SlideSettings,
-  type TextSize,
 } from "$lib/settings";
 import type { SlideKind } from "$lib/types";
 
@@ -99,6 +99,9 @@ export function setFadeMs(ms: number): void {
   slideSettings.update((s) => ({ ...s, fadeMs: clampFade(ms) }));
 }
 
-export function setBibleTextSize(size: TextSize): void {
-  slideSettings.update((s) => ({ ...s, bibleTextSize: size }));
+export function setBibleFontSize(points: number): void {
+  slideSettings.update((s) => ({
+    ...s,
+    bibleFontSize: clampBibleFont(points),
+  }));
 }

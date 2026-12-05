@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeFor,
   resolveChoice,
+  settingsForLabels,
   sortTranslations,
   translationFromFile,
 } from "./translations";
@@ -94,5 +95,35 @@ describe("activeFor", () => {
   it("leaves out a language that has no translation", () => {
     expect(activeFor("both", { en: "KJV", fr: null }, all)).toEqual([all[0]]);
     expect(activeFor("fr", { en: "KJV", fr: null }, all)).toEqual([]);
+  });
+});
+
+describe("settingsForLabels", () => {
+  const all = [
+    t("KJV", "en"),
+    t("MSG", "en"),
+    t("LSG", "fr"),
+    t("Darby", "fr"),
+  ];
+  const current = { en: "KJV", fr: "Darby" };
+
+  it("turns both languages on for a two-language slide", () => {
+    expect(settingsForLabels(["MSG", "LSG"], all, current)).toEqual({
+      mode: "both",
+      choice: { en: "MSG", fr: "LSG" },
+    });
+  });
+
+  it("keeps only the slide's language, and the other's version", () => {
+    expect(settingsForLabels(["LSG"], all, current)).toEqual({
+      mode: "fr",
+      choice: { en: "KJV", fr: "LSG" },
+    });
+    expect(settingsForLabels(["MSG"], all, current)?.mode).toBe("en");
+  });
+
+  it("gives nothing for unknown labels", () => {
+    expect(settingsForLabels(["NIV"], all, current)).toBeNull();
+    expect(settingsForLabels([], all, current)).toBeNull();
   });
 });
