@@ -61,3 +61,27 @@ export function addToHistory(
 export function canProject(prayer: PrayerPoint): boolean {
   return prayer.text.trim() !== "" || prayer.verse.trim() !== "";
 }
+
+/**
+ * The scripture of a prayer point as reference/verse pairs, one per translation:
+ * "John 3:16 (KJV) · Jean 3:16 (LSG)" with two verses separated by a blank line
+ * gives two pairs, drawn one above the other. When the references and the verses
+ * don't match up (a verse edited by hand), it stays one block.
+ */
+export function scripturePairs(
+  reference: string,
+  verse: string,
+): { reference: string; verse: string }[] {
+  const references = reference
+    .split(" · ")
+    .map((r) => r.trim())
+    .filter(Boolean);
+  const verses = verse
+    .split(/\n\s*\n/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (references.length > 1 && references.length === verses.length) {
+    return references.map((r, i) => ({ reference: r, verse: verses[i] }));
+  }
+  return [{ reference: reference.trim(), verse: verse.trim() }];
+}

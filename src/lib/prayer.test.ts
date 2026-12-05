@@ -3,6 +3,7 @@ import {
   addToHistory,
   canProject,
   nextPrayer,
+  scripturePairs,
   splitFooter,
   stepNumber,
 } from "./prayer";
@@ -103,5 +104,28 @@ describe("splitFooter", () => {
       { text: "Welcome", accent: false },
     ]);
     expect(splitFooter("")).toEqual([]);
+  });
+});
+
+describe("scripturePairs", () => {
+  it("gives each translation its reference above its verse", () => {
+    expect(
+      scripturePairs(
+        "John 3:16 (KJV) · Jean 3:16 (LSG)",
+        "For God\n\nCar Dieu",
+      ),
+    ).toEqual([
+      { reference: "John 3:16 (KJV)", verse: "For God" },
+      { reference: "Jean 3:16 (LSG)", verse: "Car Dieu" },
+    ]);
+  });
+
+  it("keeps one block when they don't match up", () => {
+    expect(scripturePairs("John 3:16 (KJV)", "For God")).toEqual([
+      { reference: "John 3:16 (KJV)", verse: "For God" },
+    ]);
+    expect(scripturePairs("A · B", "one verse only")).toEqual([
+      { reference: "A · B", verse: "one verse only" },
+    ]);
   });
 });

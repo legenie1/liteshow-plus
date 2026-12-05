@@ -2,7 +2,7 @@
   import { resolveBackground } from "$lib/backgrounds";
   import { backgroundUrls } from "$lib/stores/backgrounds";
   import { tokenize } from "$lib/highlight";
-  import { splitFooter } from "$lib/prayer";
+  import { scripturePairs, splitFooter } from "$lib/prayer";
   import { BIBLE_FONT_RANGE } from "$lib/settings";
   import { slideSettings } from "$lib/stores/settings";
   import type { PrayerPoint } from "$lib/types";
@@ -161,22 +161,35 @@
       class="content"
       class:lyrics={kind === "lyrics"}
       class:bible={kind === "bible"}
+      class:prayer={kind === "prayer"}
       data-align={align}
     >
       <p class="title">{prayer.text.trim()}</p>
       <!-- A song's name is not repeated under its lyrics. -->
       {#if kind !== "lyrics" && (prayer.reference.trim() || prayer.verse.trim())}
         <div class="scripture">
-          {#if prayer.reference.trim()}
-            <p class="reference">{prayer.reference.trim()}</p>
-          {/if}
-          {#if prayer.verse.trim()}
-            <p class="verse">
-              {#if kind === "bible"}{@render rich(
-                  prayer.verse,
-                  0,
-                )}{:else}{prayer.verse.trim()}{/if}
-            </p>
+          {#if kind === "prayer"}
+            <!-- One reference above its verse per translation, stacked. -->
+            {#each scripturePairs(prayer.reference, prayer.verse) as pair, index (index)}
+              <div class="pair">
+                {#if pair.reference}<p class="reference">
+                    {pair.reference}
+                  </p>{/if}
+                {#if pair.verse}<p class="verse">{pair.verse}</p>{/if}
+              </div>
+            {/each}
+          {:else}
+            {#if prayer.reference.trim()}
+              <p class="reference">{prayer.reference.trim()}</p>
+            {/if}
+            {#if prayer.verse.trim()}
+              <p class="verse">
+                {#if kind === "bible"}{@render rich(
+                    prayer.verse,
+                    0,
+                  )}{:else}{prayer.verse.trim()}{/if}
+              </p>
+            {/if}
           {/if}
         </div>
       {/if}
@@ -430,6 +443,26 @@
   .verse {
     font-size: calc(2.85cqw * var(--verse-scale, 1) * var(--fit, 1));
     line-height: 1.32;
+  }
+
+  /* Prayer: per translation, its reference in yellow above its verse; the
+     second pair sits under the first. Regular weight, as before. */
+  .prayer .scripture {
+    margin-top: calc(4cqw * var(--fit, 1));
+  }
+
+  /* The reference sits close to its verse. */
+  .prayer .reference {
+    margin-bottom: calc(0.1cqw * var(--fit, 1));
+    line-height: 1.15;
+  }
+
+  .prayer .pair + .pair {
+    margin-top: calc(2cqw * var(--fit, 1));
+  }
+
+  .prayer .verse {
+    line-height: 1.28;
   }
 
   .footer {
