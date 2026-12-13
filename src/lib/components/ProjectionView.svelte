@@ -186,60 +186,70 @@
      keeps the slide's background (or, over a picture or a video, shows the
      background of the section the operator is on). -->
 <main class="projection">
-  <!-- The background: it fades only when the picture itself changes. -->
-  {#key backdrop.url}
-    {#if backdrop.url}
-      <div
-        class="backdrop"
-        style:background-image={`url(${backdrop.url})`}
-        in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
-        out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
-      ></div>
-    {/if}
-  {/key}
+  <!-- The part of the screen in use: the margins of the settings stay black, for
+       a projector that overshoots its screen. -->
   <div
-    class="veil"
-    style:background-color={backdrop.url ? backdrop.veil : "transparent"}
-    style:transition-duration={`${fadeMs($slideSettings.fadeMs)}ms`}
-  ></div>
+    class="frame"
+    style:top={`${$slideSettings.screenMargin.top}%`}
+    style:bottom={`${$slideSettings.screenMargin.bottom}%`}
+    style:left={`${$slideSettings.screenMargin.left}%`}
+    style:right={`${$slideSettings.screenMargin.right}%`}
+  >
+    <!-- The background: it fades only when the picture itself changes. -->
+    {#key backdrop.url}
+      {#if backdrop.url}
+        <div
+          class="backdrop"
+          style:background-image={`url(${backdrop.url})`}
+          in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+          out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+        ></div>
+      {/if}
+    {/key}
+    <div
+      class="veil"
+      style:background-color={backdrop.url ? backdrop.veil : "transparent"}
+      style:transition-duration={`${fadeMs($slideSettings.fadeMs)}ms`}
+    ></div>
 
-  {#if error}
-    <p class="error">{error}</p>
-  {:else if videoName && videoError}
-    <p class="error">{$t("videoError")}</p>
-  {:else if videoName}
-    <!-- Re-created on every selection, so the same video starts over. -->
-    {#key videoSerial}
-      <video
-        bind:this={videoEl}
-        class:hidden={blackout}
-        src={convertFileSrc(videoName, "lsvideo")}
-        autoplay
-        loop={videoLoop}
-        muted={videoMuted}
-        onerror={() => (videoError = true)}
-        ontimeupdate={reportProgress}
-        onplay={reportProgress}
-        onpause={reportProgress}
-        onended={onEnded}
-        onseeked={reportProgress}
-        onloadedmetadata={reportProgress}
-      ></video>
-    {/key}
-  {:else if prayer && !blackout}
-    <!-- Only the text fades: the new one in over the old one, on the same picture. -->
-    {#key slideKey(prayer)}
-      <div
-        class="prayer-frame"
-        in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
-        out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
-      >
-        <PrayerSlide {prayer} bare />
-      </div>
-    {/key}
-  {:else if !blackout && imageUrl}
-    <img src={imageUrl} alt="" />
-  {/if}
+    {#if error}
+      <p class="error">{error}</p>
+    {:else if videoName && videoError}
+      <p class="error">{$t("videoError")}</p>
+    {:else if videoName}
+      <!-- Re-created on every selection, so the same video starts over. -->
+      {#key videoSerial}
+        <video
+          bind:this={videoEl}
+          class:hidden={blackout}
+          src={convertFileSrc(videoName, "lsvideo")}
+          autoplay
+          loop={videoLoop}
+          muted={videoMuted}
+          onerror={() => (videoError = true)}
+          ontimeupdate={reportProgress}
+          onplay={reportProgress}
+          onpause={reportProgress}
+          onended={onEnded}
+          onseeked={reportProgress}
+          onloadedmetadata={reportProgress}
+        ></video>
+      {/key}
+    {:else if prayer && !blackout}
+      <!-- Only the text fades: the new one in over the old one, on the same picture. -->
+      {#key slideKey(prayer)}
+        <div
+          class="prayer-frame"
+          in:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+          out:fade|global={{ duration: fadeMs($slideSettings.fadeMs) }}
+        >
+          <PrayerSlide {prayer} bare />
+        </div>
+      {/key}
+    {:else if !blackout && imageUrl}
+      <img src={imageUrl} alt="" />
+    {/if}
+  </div>
 </main>
 
 <style>
@@ -247,10 +257,15 @@
     position: fixed;
     inset: 0;
     background: #000;
+  }
+
+  .frame {
+    position: absolute;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    container-type: size;
   }
 
   .backdrop,
@@ -259,8 +274,10 @@
     inset: 0;
   }
 
+  /* Stretched, never cropped: the whole picture (its corner logo, its icons)
+     stays in view on a 4:3 projector or between uneven margins. */
   .backdrop {
-    background: #000 center / cover no-repeat;
+    background: #000 center / 100% 100% no-repeat;
   }
 
   /* A custom picture's veil comes and goes with the text, smoothly. */
@@ -289,7 +306,7 @@
     top: 50%;
     left: 50%;
     translate: -50% -50%;
-    width: min(100vw, calc(100vh * 16 / 9));
+    width: min(100cqw, calc(100cqh * 16 / 9));
   }
 
   .projection video.hidden {

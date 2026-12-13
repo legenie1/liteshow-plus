@@ -40,39 +40,50 @@
 </script>
 
 <div class="screen">
-  {#key backdrop.url}
-    {#if backdrop.url}
+  <!-- The same screen margins as the projector. -->
+  <div
+    class="frame"
+    style:top={`${$slideSettings.screenMargin.top}%`}
+    style:bottom={`${$slideSettings.screenMargin.bottom}%`}
+    style:left={`${$slideSettings.screenMargin.left}%`}
+    style:right={`${$slideSettings.screenMargin.right}%`}
+  >
+    {#key backdrop.url}
+      {#if backdrop.url}
+        <div
+          class="layer backdrop"
+          style:background-image={`url(${backdrop.url})`}
+          in:fade|global={{ duration }}
+          out:fade|global={{ duration }}
+        ></div>
+      {/if}
+    {/key}
+    <div
+      class="layer veil"
+      style:background-color={backdrop.url ? backdrop.veil : "transparent"}
+      style:transition-duration={`${duration}ms`}
+    ></div>
+
+    {#key key}
       <div
-        class="layer backdrop"
-        style:background-image={`url(${backdrop.url})`}
+        class="layer"
         in:fade|global={{ duration }}
         out:fade|global={{ duration }}
-      ></div>
-    {/if}
-  {/key}
-  <div
-    class="layer veil"
-    style:background-color={backdrop.url ? backdrop.veil : "transparent"}
-    style:transition-duration={`${duration}ms`}
-  ></div>
-
-  {#key key}
-    <div
-      class="layer"
-      in:fade|global={{ duration }}
-      out:fade|global={{ duration }}
-    >
-      {#if $isBlackout}
-        <!-- Nothing written: just the background underneath. -->
-      {:else if $currentPrayer}
-        <PrayerSlide prayer={$currentPrayer} bare />
-      {:else}
-        <div class="message">
-          {$currentImage || $currentVideo ? $t("liveOther") : $t("liveNone")}
-        </div>
-      {/if}
-    </div>
-  {/key}
+      >
+        {#if $isBlackout}
+          <!-- Nothing written: just the background underneath. -->
+        {:else if $currentPrayer}
+          <div class="slide-box">
+            <PrayerSlide prayer={$currentPrayer} bare />
+          </div>
+        {:else}
+          <div class="message">
+            {$currentImage || $currentVideo ? $t("liveOther") : $t("liveNone")}
+          </div>
+        {/if}
+      </div>
+    {/key}
+  </div>
 </div>
 
 <style>
@@ -87,13 +98,29 @@
     background: #000;
   }
 
+  .frame {
+    position: absolute;
+    container-type: size;
+  }
+
+  /* 16:9 and centred, as on the projector. */
+  .slide-box {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(100cqw, calc(100cqh * 16 / 9));
+  }
+
   .layer {
     position: absolute;
     inset: 0;
   }
 
+  /* Stretched, never cropped: the whole picture (its corner logo, its icons)
+     stays in view on a 4:3 projector or between uneven margins. */
   .backdrop {
-    background: #000 center / cover no-repeat;
+    background: #000 center / 100% 100% no-repeat;
   }
 
   .veil {

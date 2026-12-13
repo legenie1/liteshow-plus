@@ -89,6 +89,7 @@
       verseScale,
       // The position changes the room the text has, so the fit starts again.
       align,
+      $slideSettings.textPadding,
     ];
     fit();
   });
@@ -128,6 +129,10 @@
   style:--background={background.url ? `url(${background.url})` : "none"}
   style:--veil={background.veil}
   style:--verse-scale={verseScale}
+  style:--pad-top={`${$slideSettings.textPadding.top}cqh`}
+  style:--pad-bottom={`${$slideSettings.textPadding.bottom}cqh`}
+  style:--pad-left={`${$slideSettings.textPadding.left}cqw`}
+  style:--pad-right={`${$slideSettings.textPadding.right}cqw`}
 >
   {#if prayer.number.trim()}
     <span class="badge">{prayer.number.trim()}</span>
@@ -228,16 +233,16 @@
 
   /* The chalkboard has its logo in the top-right corner: keep the text clear. */
   .chalkboard .content {
-    right: 15cqw;
+    right: calc(15cqw + var(--pad-right));
   }
 
   /* Split template: centred, with tight margins so the text reads from the back
      of a large hall (the centred pill stays clear of a corner logo). */
   .content.split {
-    top: 5cqw;
-    bottom: 6cqw;
-    left: 5cqw;
-    right: 5cqw;
+    top: calc(5cqw + var(--pad-top));
+    bottom: calc(6cqw + var(--pad-bottom));
+    left: calc(5cqw + var(--pad-left));
+    right: calc(5cqw + var(--pad-right));
     display: flex;
     flex-direction: column;
   }
@@ -310,8 +315,8 @@
 
   .badge {
     position: absolute;
-    left: 3.2cqw;
-    top: 2.2cqw;
+    left: calc(3.2cqw + var(--pad-left));
+    top: calc(2.2cqw + var(--pad-top));
     display: grid;
     place-items: center;
     width: 5.6cqw;
@@ -326,10 +331,10 @@
 
   .content {
     position: absolute;
-    top: 6.2cqw;
-    bottom: 6.4cqw;
-    left: 10.9cqw;
-    right: 5cqw;
+    top: calc(6.2cqw + var(--pad-top));
+    bottom: calc(6.4cqw + var(--pad-bottom));
+    left: calc(10.9cqw + var(--pad-left));
+    right: calc(5cqw + var(--pad-right));
     overflow: hidden;
   }
 
@@ -349,10 +354,10 @@
      auto margins centre the text yet let a long one grow downwards, so the fit
      loop can measure it. */
   .content.lyrics {
-    top: 10cqw;
-    bottom: 9cqw;
-    left: 8cqw;
-    right: 8cqw;
+    top: calc(10cqw + var(--pad-top));
+    bottom: calc(9cqw + var(--pad-bottom));
+    left: calc(8cqw + var(--pad-left));
+    right: calc(8cqw + var(--pad-right));
     display: flex;
     flex-direction: column;
     text-align: center;
@@ -366,7 +371,7 @@
   /* Top: the background is empty up there, so the text can sit close to the edge.
      (Bottom keeps its margin: the footer line and the icons live down there.) */
   .content.lyrics[data-align="top"] {
-    top: 4cqw;
+    top: calc(4cqw + var(--pad-top));
   }
 
   /* Top and bottom: the auto margin on the other side pushes the text there. */
@@ -414,7 +419,7 @@
   /* Top leaves a strip at the bottom to the picture (a logo, a short banner): a
      long passage shrinks to stay above it. Kept narrow so the text stays large. */
   .content.bible[data-align="top"] {
-    bottom: 10cqw;
+    bottom: calc(10cqw + var(--pad-bottom));
   }
 
   /* A Bible slide queued before the one-block template: its heading and its
@@ -467,9 +472,9 @@
 
   .footer {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2.4cqw;
+    left: var(--pad-left);
+    right: var(--pad-right);
+    bottom: calc(2.4cqw + var(--pad-bottom));
     text-align: center;
     text-transform: uppercase;
     white-space: pre;

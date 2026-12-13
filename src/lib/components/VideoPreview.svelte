@@ -5,14 +5,17 @@
   import { formatTime } from "$lib/video";
   import { t } from "$lib/i18n";
 
-  // The operator's own look at a video, before it goes to the projector: muted,
-  // paused on the first frame, with its own play button and bar. Nothing here
+  // The operator's own look at a video, before it goes to the projector: paused
+  // on the first frame, with its own play button and bar, silent until the sound
+  // is switched on (it plays on this computer's audio output). Nothing here
   // reaches the audience until "Project" (or a double-click on the tile).
   let el = $state<HTMLVideoElement>();
   let time = $state(0);
   let duration = $state(0);
   let paused = $state(true);
   let scrubbing = $state(false);
+  // Kept from one video to the next, off again at the next launch.
+  let sound = $state(false);
 
   const onAir = $derived(
     $previewVideo !== null && $previewVideo === $currentVideo,
@@ -68,7 +71,7 @@
         <video
           bind:this={el}
           src="{convertFileSrc($previewVideo, 'lsvideo')}#t=0.1"
-          muted
+          muted={!sound}
           preload="auto"
           tabindex="-1"
           onloadedmetadata={sync}
@@ -112,6 +115,29 @@
       onblur={() => (scrubbing = false)}
     />
     <span class="time">{formatTime(duration)}</span>
+    <button
+      class="play"
+      aria-pressed={sound}
+      aria-label={sound ? $t("videoMute") : $t("videoUnmute")}
+      title={sound ? $t("videoMute") : $t("videoUnmute")}
+      onclick={(event) => {
+        sound = !sound;
+        event.currentTarget.blur();
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path fill="currentColor" d="M4 9v6h4l5 4V5L8 9Z" />
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d={sound
+            ? "M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"
+            : "m16 9 6 6m0-6-6 6"}
+        />
+      </svg>
+    </button>
   </div>
 
   <div class="name" title={$previewVideo ?? ""}>{$previewVideo ?? ""}</div>
@@ -190,6 +216,9 @@
 
   .play {
     flex: none;
+    display: grid;
+    place-items: center;
+    padding: 0;
     width: 2rem;
     height: 2rem;
     border: 1px solid var(--line);

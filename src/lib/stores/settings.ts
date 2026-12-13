@@ -2,10 +2,13 @@ import { writable } from "svelte/store";
 import {
   clampBibleFont,
   clampFade,
+  clampInset,
   DEFAULT_SETTINGS,
   KINDS,
   parseSettings,
   type BackgroundId,
+  type InsetKind,
+  type Side,
   type LyricsAlign,
   type SlideSettings,
 } from "$lib/settings";
@@ -103,5 +106,12 @@ export function setBibleFontSize(points: number): void {
   slideSettings.update((s) => ({
     ...s,
     bibleFontSize: clampBibleFont(points),
+  }));
+}
+
+export function setInset(kind: InsetKind, side: Side, percent: number): void {
+  slideSettings.update((s) => ({
+    ...s,
+    [kind]: { ...s[kind], [side]: clampInset(kind, percent) },
   }));
 }

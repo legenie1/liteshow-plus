@@ -19,6 +19,7 @@
     setFooter,
     setFadeMs,
     setFooterText,
+    setInset,
     slideSettings,
   } from "$lib/stores/settings";
   import {
@@ -27,7 +28,9 @@
     customBackground,
     BIBLE_FONT_RANGE,
     FADE_RANGE,
+    INSET_MAX,
     KINDS,
+    SIDES,
     type BackgroundId,
     type BuiltinBackgroundId,
   } from "$lib/settings";
@@ -46,6 +49,7 @@
   const TABS = [
     { id: "general", label: "settingsTabGeneral" },
     { id: "appearance", label: "settingsTabAppearance" },
+    { id: "screen", label: "settingsTabScreen" },
     { id: "bible", label: "tabBible" },
     { id: "lyrics", label: "tabLyrics" },
   ] as const;
@@ -59,6 +63,26 @@
   function onWindowKeydown(event: KeyboardEvent) {
     if (open && event.key === "Escape") open = false;
   }
+
+  const INSET_SECTIONS = [
+    {
+      kind: "screenMargin",
+      title: "settingsScreenMargin",
+      hint: "settingsScreenMarginHint",
+    },
+    {
+      kind: "textPadding",
+      title: "settingsTextPadding",
+      hint: "settingsTextPaddingHint",
+    },
+  ] as const;
+
+  const sideLabel = {
+    top: "sideTop",
+    bottom: "sideBottom",
+    left: "sideLeft",
+    right: "sideRight",
+  } as const;
 
   // A language is named in itself, whatever the interface is written in.
   const languageName: Record<Language, string> = {
@@ -272,6 +296,33 @@
               </label>
             {/each}
           </section>
+        {:else if tab === "screen"}
+          {#each INSET_SECTIONS as { kind, title, hint } (kind)}
+            <section>
+              <span class="section-title">{$t(title)}</span>
+              {#each SIDES as side (side)}
+                <label class="row">
+                  <span>{$t(sideLabel[side])}</span>
+                  <input
+                    type="number"
+                    class="fade-input"
+                    min="0"
+                    max={INSET_MAX[kind]}
+                    step="0.5"
+                    value={$slideSettings[kind][side]}
+                    onchange={(event) => {
+                      const typed = event.currentTarget.valueAsNumber;
+                      if (Number.isFinite(typed)) setInset(kind, side, typed);
+                      event.currentTarget.value = String(
+                        $slideSettings[kind][side],
+                      );
+                    }}
+                  />
+                </label>
+              {/each}
+              <span class="field-label">{$t(hint)}</span>
+            </section>
+          {/each}
         {:else if tab === "bible"}
           <section>
             <span class="section-title">{$t("settingsTranslations")}</span>

@@ -3,6 +3,7 @@ import {
   backgroundTitle,
   clampBibleFont,
   clampFade,
+  clampInset,
   customBackground,
   customName,
   DEFAULT_SETTINGS,
@@ -136,5 +137,31 @@ describe("slide transition", () => {
     expect(clampFade(1650)).toBe(1700);
     expect(clampFade("slow")).toBe(1000);
     expect(clampFade(NaN)).toBe(1000);
+  });
+});
+
+describe("margins", () => {
+  it("is zero everywhere by default", () => {
+    const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+    expect(parseSettings(null).screenMargin).toEqual(zero);
+    expect(parseSettings(null).textPadding).toEqual(zero);
+  });
+
+  it("reads each side and ignores what it cannot read", () => {
+    const saved = JSON.stringify({
+      screenMargin: { left: 4, right: "wide" },
+      textPadding: { top: 2.5 },
+    });
+    const settings = parseSettings(saved);
+    expect(settings.screenMargin.left).toBe(4);
+    expect(settings.screenMargin.right).toBe(0);
+    expect(settings.textPadding.top).toBe(2.5);
+  });
+
+  it("keeps a margin in its range, on halves", () => {
+    expect(clampInset("screenMargin", 3.3)).toBe(3.5);
+    expect(clampInset("screenMargin", 99)).toBe(20);
+    expect(clampInset("textPadding", 99)).toBe(15);
+    expect(clampInset("textPadding", -1)).toBe(0);
   });
 });
