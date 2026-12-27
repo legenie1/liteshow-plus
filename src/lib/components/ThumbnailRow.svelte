@@ -10,16 +10,29 @@
     isTheme: boolean;
     onselect: () => void;
     ontheme: () => void;
+    onremove: () => void;
     /** Right click (or the menu key): opens the "set as background" menu. */
     onmenu: (event: MouseEvent) => void;
   }
 
-  const { image, selected, isTheme, onselect, ontheme, onmenu }: Props =
-    $props();
+  const {
+    image,
+    selected,
+    isTheme,
+    onselect,
+    ontheme,
+    onremove,
+    onmenu,
+  }: Props = $props();
 
   let button = $state<HTMLButtonElement>();
   let visible = $state(false);
   let thumbnail = $state<string | null>(null);
+  // Derived, so the effects below only re-run when the value really changes:
+  // reordering or removing a slide hands every tile its props again, and reading
+  // them directly reloaded all the thumbnails (the whole grid flashed).
+  const path = $derived(image.path);
+  const isSelected = $derived(selected);
 
   $effect(() => {
     if (!button) return;
@@ -39,12 +52,12 @@
   $effect(() => {
     if (!visible) return;
     let cancelled = false;
-    const path = image.path;
+    const source = path;
     thumbnail = null;
 
     enqueue(async () => {
       if (cancelled) return;
-      const dataUri = await invoke<string>("get_thumbnail", { path });
+      const dataUri = await invoke<string>("get_thumbnail", { path: source });
       if (!cancelled) thumbnail = dataUri;
     }).catch(() => {
       // A single unreadable/corrupt file shouldn't break the rest of the list.
@@ -57,7 +70,7 @@
 
   // Keyboard navigation can move past the visible part of the list.
   $effect(() => {
-    if (selected) button?.scrollIntoView({ block: "nearest" });
+    if (isSelected) button?.scrollIntoView({ block: "nearest" });
   });
 </script>
 
@@ -87,6 +100,15 @@
     onclick={ontheme}
   >
     ★
+  </button>
+  <button
+    class="remove"
+    data-nodrag
+    aria-label={$t("removeFromList")}
+    title={$t("removeFromList")}
+    onclick={onremove}
+  >
+    ✕
   </button>
 </div>
 
@@ -121,6 +143,32 @@
   .star:hover,
   .star.on {
     color: var(--theme);
+  }
+
+  .remove {
+    position: absolute;
+    top: 0.4rem;
+    left: 0.4rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .tile:hover .remove,
+  .remove:focus-visible {
+    opacity: 1;
+  }
+
+  .remove:hover {
+    color: #ff6b6b;
   }
 
   .slide {

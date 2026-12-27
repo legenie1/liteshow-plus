@@ -82,8 +82,15 @@ export function toggleOutput(): Promise<void> {
   return showing ? clearOutput() : restoreOutput();
 }
 
+/**
+ * Goes up each time the operator acts on the live video: put on air (the same one
+ * again included), played or paused.
+ */
+export const liveVideoActions = writable(0);
+
 export async function selectVideo(name: string | null): Promise<void> {
   currentVideo.set(name);
+  if (name) liveVideoActions.update((count) => count + 1);
   // The projection window drops its loop on its own when the serial changes.
   videoSection.set(null);
   currentImage.set(null);
@@ -105,6 +112,7 @@ export async function selectPrayer(prayer: PrayerPoint | null): Promise<void> {
 }
 
 export async function toggleVideoPlayback(): Promise<void> {
+  liveVideoActions.update((count) => count + 1);
   await invoke("toggle_video_playback");
 }
 

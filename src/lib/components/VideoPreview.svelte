@@ -1,6 +1,10 @@
 <script lang="ts">
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { currentVideo, selectVideo } from "$lib/stores/projection";
+  import {
+    currentVideo,
+    selectVideo,
+    liveVideoActions,
+  } from "$lib/stores/projection";
   import { activeTab, previewVideo } from "$lib/stores/videos";
   import { formatTime } from "$lib/video";
   import { t } from "$lib/i18n";
@@ -34,6 +38,14 @@
     if ($activeTab !== "videos") el?.pause();
   });
 
+  // The private copy stops as soon as the operator turns to the live video,
+  // however it was done: put on air (button, double-click, Enter), or played and
+  // paused from the live screen (button, Space).
+  $effect(() => {
+    void $liveVideoActions;
+    el?.pause();
+  });
+
   function sync() {
     if (!el) return;
     if (!scrubbing) time = el.currentTime;
@@ -54,7 +66,6 @@
 
   function project() {
     if (!$previewVideo) return;
-    el?.pause();
     void selectVideo($previewVideo);
   }
 </script>

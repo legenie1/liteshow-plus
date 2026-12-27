@@ -103,6 +103,25 @@ export function sectionPassage(song: Song, section: SongSection): PrayerPoint {
   };
 }
 
+/**
+ * The slide of a song that is on screen, or -1. Identical slides (a chorus typed
+ * twice) look the same on the projector, so the one last projected wins, else the
+ * first of them.
+ */
+export function liveIndex(
+  passages: PrayerPoint[],
+  onScreen: PrayerPoint | null,
+  projected: number | null,
+): number {
+  if (!onScreen) return -1;
+  const live = JSON.stringify(onScreen);
+  const matches = (passage: PrayerPoint | undefined) =>
+    passage !== undefined && JSON.stringify(passage) === live;
+  return projected !== null && matches(passages[projected])
+    ? projected
+    : passages.findIndex(matches);
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

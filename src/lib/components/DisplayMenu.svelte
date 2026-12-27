@@ -3,8 +3,9 @@
     monitors,
     selectedMonitorId,
     selectMonitor,
+    syncMonitors,
   } from "$lib/stores/monitors";
-  import { displayNumber, monitorMap } from "$lib/monitor-map";
+  import { monitorMap } from "$lib/monitor-map";
   import { t } from "$lib/i18n";
   import type { MonitorInfo } from "$lib/types";
 
@@ -15,8 +16,8 @@
 
   const { onerror }: Props = $props();
 
-  // The projection screen, behind a monitor icon: the long names only show in the
-  // menu, so the bar stays short. A dot on the icon says no screen is chosen yet.
+  // The projection screen, behind a monitor icon: the long names only show on
+  // hover, so the bar and the menu stay short. A dot on the icon says no screen is chosen yet.
   let open = $state(false);
   let root = $state<HTMLDivElement>();
 
@@ -24,15 +25,28 @@
     $monitors.find((monitor) => monitor.id === $selectedMonitorId) ?? null,
   );
 
-  // The screens as they sit on the desk, so the right one can be told at a glance;
-  // hovering a screen lights up its row and the other way round.
+  // The screens as they sit on the desk, so the right one can be told at a glance.
   const map = $derived(monitorMap($monitors));
-  let hovered = $state<string | null>(null);
 
   function label(monitor: MonitorInfo): string {
     const name = monitor.name.replace(/^\\\\\.\\DISPLAY/, `${$t("display")} `);
     const primary = monitor.isPrimary ? ` (${$t("primary")})` : "";
     return `${name}${primary} · ${monitor.width}×${monitor.height}`;
+  }
+
+  let scanning = $state(false);
+
+  // For a cable plugged in after the app started. The menu stays open to show
+  // what was found.
+  async function rescan() {
+    scanning = true;
+    try {
+      await syncMonitors();
+    } catch (err) {
+      onerror?.(String(err));
+    } finally {
+      scanning = false;
+    }
   }
 
   async function choose(id: string) {
@@ -91,54 +105,44 @@
   {#if open}
     <div class="menu" role="menu" aria-label={$t("projectionDisplay")}>
       {#if map}
-        <!-- A mouse shortcut: the list below does the same for the keyboard. -->
-        <div class="map-wrap" aria-hidden="true">
+        <div class="map-wrap">
           <div
             class="map"
             style:aspect-ratio={map.aspect}
             style:width={`min(100%, ${(map.aspect * 6).toFixed(2)}rem)`}
           >
             {#each map.rects as rect (rect.id)}
+              {@const monitor = $monitors.find((m) => m.id === rect.id)!}
               <button
                 class="screen"
                 class:chosen={rect.id === $selectedMonitorId}
-                class:hover={rect.id === hovered}
-                tabindex="-1"
+                role="menuitemradio"
+                aria-checked={rect.id === $selectedMonitorId}
+                aria-label={label(monitor)}
+                title={label(monitor)}
                 style:left={`${rect.left}%`}
                 style:top={`${rect.top}%`}
                 style:width={`${rect.width}%`}
                 style:height={`${rect.height}%`}
                 onclick={() => choose(rect.id)}
-                onmouseenter={() => (hovered = rect.id)}
-                onmouseleave={() => (hovered = null)}
               >
                 <span class="face">{rect.number}</span>
               </button>
             {/each}
           </div>
         </div>
-      {/if}
-      {#each $monitors as monitor, index (monitor.id)}
-        {@const chosen = monitor.id === $selectedMonitorId}
-        <button
-          class="item"
-          class:chosen
-          class:hover={monitor.id === hovered}
-          role="menuitemradio"
-          aria-checked={chosen}
-          onclick={() => choose(monitor.id)}
-          onmouseenter={() => (hovered = monitor.id)}
-          onmouseleave={() => (hovered = null)}
-        >
-          <span class="mark" aria-hidden="true">{chosen ? "✓" : ""}</span>
-          {label(monitor)}
-          <span class="number" aria-hidden="true"
-            >{displayNumber(monitor.name, index)}</span
-          >
-        </button>
       {:else}
         <span class="none">{$t("projectionDisplayPlaceholder")}</span>
-      {/each}
+      {/if}
+      <button
+        class="item rescan"
+        role="menuitem"
+        disabled={scanning}
+        onclick={rescan}
+      >
+        <span class="mark" aria-hidden="true">⟳</span>
+        {$t(scanning ? "displayScanning" : "displayScan")}
+      </button>
     </div>
   {/if}
 </div>
@@ -219,19 +223,20 @@
     cursor: pointer;
   }
 
-  .item:hover,
-  .item.hover {
+  .item:hover {
     background: var(--surface);
   }
 
-  .item.chosen {
-    color: var(--accent);
+  .rescan {
+    flex: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 4px 4px;
   }
 
-  .number {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.75rem;
+  .mark {
+    flex: none;
+    width: 1rem;
+    text-align: center;
   }
 
   .map-wrap {
@@ -267,7 +272,8 @@
     font-weight: 700;
   }
 
-  .screen.hover .face {
+  .screen:hover .face,
+  .screen:focus-visible .face {
     border-color: var(--muted);
     color: var(--text);
   }
@@ -276,12 +282,6 @@
     border-color: var(--accent-line);
     background: var(--accent-fill);
     color: #fff;
-  }
-
-  .mark {
-    flex: none;
-    width: 1rem;
-    text-align: center;
   }
 
   .none {

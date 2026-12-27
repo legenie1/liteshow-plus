@@ -11,6 +11,7 @@ import {
   sectionPassage,
   sortSongs,
   type Song,
+  liveIndex,
 } from "./songs";
 
 const song = (title: string): Song => ({
@@ -180,5 +181,28 @@ describe("isValidSong", () => {
 describe("newSongId", () => {
   it("makes distinct ids", () => {
     expect(newSongId()).not.toBe(newSongId());
+  });
+});
+
+describe("liveIndex", () => {
+  const slide = (text: string) => ({
+    number: "",
+    text,
+    reference: "Song",
+    verse: "",
+    kind: "lyrics" as const,
+  });
+  const passages = [slide("chorus"), slide("verse"), slide("chorus")];
+
+  it("marks only the projected copy of a repeated slide", () => {
+    expect(liveIndex(passages, slide("chorus"), 2)).toBe(2);
+    expect(liveIndex(passages, slide("chorus"), 0)).toBe(0);
+  });
+
+  it("falls back on the first copy, and on nothing", () => {
+    expect(liveIndex(passages, slide("chorus"), null)).toBe(0);
+    expect(liveIndex(passages, slide("chorus"), 1)).toBe(0);
+    expect(liveIndex(passages, slide("bridge"), 0)).toBe(-1);
+    expect(liveIndex(passages, null, 0)).toBe(-1);
   });
 });

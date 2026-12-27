@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import { flip } from "svelte/animate";
   import { previewVideo, videos } from "$lib/stores/videos";
   import {
     currentVideo,
@@ -8,19 +10,31 @@
     videoLoop,
     videoMuted,
   } from "$lib/stores/projection";
+  import { moveVideo, removeVideo } from "$lib/stores/media";
+  import { sortable } from "$lib/sortable";
   import VideoRow from "$lib/components/VideoRow.svelte";
   import VideoPreview from "$lib/components/VideoPreview.svelte";
   import VideoPlayer from "$lib/components/VideoPlayer.svelte";
   import { t } from "$lib/i18n";
+
+  // The other tiles glide into the gap left by a removed one. Only then: after a
+  // drag they are already in place.
+  let removing = false;
+
+  function remove(key: string) {
+    removing = true;
+    removeVideo(key);
+    void tick().then(() => (removing = false));
+  }
 </script>
 
 <div class="videos">
   {#if $videos.length === 0}
     <p class="empty">{$t("noVideos")}</p>
   {:else}
-    <ul class="grid">
+    <ul class="grid" use:sortable={moveVideo}>
       {#each $videos as video (video.name)}
-        <li>
+        <li animate:flip={{ duration: () => (removing ? 180 : 0) }}>
           <VideoRow
             {video}
             selected={$currentVideo === video.name}
@@ -34,6 +48,7 @@
             }}
             ontoggleloop={toggleVideoLoop}
             ontogglemute={toggleVideoMute}
+            onremove={() => remove(video.name)}
           />
         </li>
       {/each}
@@ -78,6 +93,7 @@
     min-height: 0;
     margin: 0;
     padding: 1rem;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
     list-style: none;

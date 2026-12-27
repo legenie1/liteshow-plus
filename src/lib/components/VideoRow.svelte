@@ -15,6 +15,7 @@
     onproject: () => void;
     ontoggleloop: () => void;
     ontogglemute: () => void;
+    onremove: () => void;
   }
 
   const {
@@ -27,6 +28,7 @@
     onproject,
     ontoggleloop,
     ontogglemute,
+    onremove,
   }: Props = $props();
 
   let button = $state<HTMLButtonElement>();
@@ -47,9 +49,11 @@
     return () => observer.disconnect();
   });
 
-  // Keyboard navigation can move past the visible part of the list.
+  // Keyboard navigation can move past the visible part of the list. Derived, so
+  // that reordering the list doesn't scroll back to the projected video.
+  const isSelected = $derived(selected);
   $effect(() => {
-    if (selected) button?.scrollIntoView({ block: "nearest" });
+    if (isSelected) button?.scrollIntoView({ block: "nearest" });
   });
 
   // Space is the play/pause shortcut: a focused button would also "click" on it.
@@ -86,9 +90,18 @@
     </span>
     <span class="name" title={video.name}>{video.name}</span>
   </button>
+  <button
+    class="remove"
+    data-nodrag
+    aria-label={$t("removeFromList")}
+    title={$t("removeFromList")}
+    onclick={then(onremove)}
+  >
+    ✕
+  </button>
 
   {#if selected}
-    <div class="options">
+    <div class="options" data-nodrag>
       <button
         class="option"
         class:on={looping}
@@ -114,6 +127,32 @@
 <style>
   .tile {
     position: relative;
+  }
+
+  .remove {
+    position: absolute;
+    top: 0.4rem;
+    left: 0.4rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .tile:hover .remove,
+  .remove:focus-visible {
+    opacity: 1;
+  }
+
+  .remove:hover {
+    color: #ff6b6b;
   }
 
   .slide {

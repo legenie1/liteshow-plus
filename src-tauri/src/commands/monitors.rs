@@ -52,6 +52,15 @@ pub fn list_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, AppError> {
         .collect())
 }
 
+/// Takes the projection window off the desk when there is no screen for it.
+#[tauri::command]
+pub fn hide_projection_window(app: AppHandle) -> Result<(), AppError> {
+    if let Some(window) = app.get_webview_window(PROJECTION_WINDOW_LABEL) {
+        window.hide()?;
+    }
+    Ok(())
+}
+
 /// Creates the borderless projection window on first call, or moves/resizes the
 /// existing one, so re-selecting a monitor never leaves a stray window behind.
 ///

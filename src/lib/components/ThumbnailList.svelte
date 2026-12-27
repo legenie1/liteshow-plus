@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import { flip } from "svelte/animate";
   import { images } from "$lib/stores/images";
   import { currentImage, selectImage } from "$lib/stores/projection";
   import { themeImage, toggleTheme } from "$lib/stores/theme";
   import { useAsBackground } from "$lib/stores/backgrounds";
+  import { moveImage, removeImage } from "$lib/stores/media";
+  import { sortable } from "$lib/sortable";
   import ThumbnailRow from "$lib/components/ThumbnailRow.svelte";
   import BackgroundMenu from "$lib/components/BackgroundMenu.svelte";
   import { t } from "$lib/i18n";
@@ -33,20 +37,31 @@
     );
     return () => clearTimeout(timer);
   });
+
+  // The other tiles glide into the gap left by a removed one. Only then: after a
+  // drag they are already in place.
+  let removing = false;
+
+  function remove(key: string) {
+    removing = true;
+    removeImage(key);
+    void tick().then(() => (removing = false));
+  }
 </script>
 
 {#if $images.length === 0}
   <p class="empty">{$t("noImages")}</p>
 {:else}
-  <ul class="grid">
+  <ul class="grid" use:sortable={moveImage}>
     {#each $images as image (image.path)}
-      <li>
+      <li animate:flip={{ duration: () => (removing ? 180 : 0) }}>
         <ThumbnailRow
           {image}
           selected={$currentImage === image.path}
           isTheme={$themeImage === image.path}
           onselect={() => selectImage(image.path)}
           ontheme={() => toggleTheme(image.path)}
+          onremove={() => remove(image.path)}
           onmenu={(event) =>
             (menu = { path: image.path, x: event.clientX, y: event.clientY })}
         />
@@ -81,6 +96,7 @@
     gap: 1.25rem 1rem;
     margin: 0;
     padding: 1rem;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
     list-style: none;

@@ -125,6 +125,20 @@ Sans internet (couper le Wi-Fi) :
 
 - [ ] Chercher un mot affiche "Impossible de joindre le dictionnaire…" en moins de 10 s, l'app reste utilisable (autres onglets, projection en cours inchangée)
 
+## Brancher un écran après le lancement
+
+- [ ] App lancée sans câble, puis câble branché (Windows en mode « Étendre ») : « Rechercher les écrans » dans le menu écran trouve le projecteur, la projection s'y ouvre avec ce qui était choisi
+- [ ] Câble débranché puis « Rechercher les écrans » : la fenêtre de projection ne couvre pas l'écran de contrôle, le voyant passe au rouge ; rebrancher et rechercher reprend la projection
+
+## Retirer et réordonner (Diapos et Vidéos)
+
+- [ ] La croix d'une tuile la retire de la liste, le fichier reste dans son dossier ; rouvrir le dossier la fait revenir
+- [ ] Retirer l'élément projeté ne change pas l'écran ; la flèche suivante passe à son voisin
+- [ ] Glisser une tuile la suit à la souris, les autres s'écartent ; au relâchement l'ordre est gardé, rien n'est projeté ; les flèches suivent le nouvel ordre
+- [ ] Échap pendant un glissement annule ; en haut ou en bas, la grille défile
+- [ ] Un clic, un double-clic (vidéos), le clic droit et l'étoile marchent comme avant
+- [ ] Déposer des fichiers depuis l'Explorateur marche toujours
+
 ## Onglet Paroles
 
 - [ ] Onglet "Paroles" sans aucun chant : le message invite à utiliser "Ajouter un chant"

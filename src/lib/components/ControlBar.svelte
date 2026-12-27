@@ -4,11 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { folderPath, images } from "$lib/stores/images";
   import { activeTab, videoFolderPath, videos } from "$lib/stores/videos";
-  import {
-    loadMonitors,
-    selectMonitor,
-    getRememberedMonitorId,
-  } from "$lib/stores/monitors";
+  import { syncMonitors } from "$lib/stores/monitors";
   import {
     currentImage,
     isBlackout,
@@ -57,14 +53,7 @@
 
   onMount(async () => {
     try {
-      const found = await loadMonitors();
-      const remembered = getRememberedMonitorId();
-      const initial =
-        found.find((m) => m.id === remembered) ??
-        found.find((m) => !m.isPrimary);
-      if (initial) {
-        await selectMonitor(initial.id);
-      }
+      await syncMonitors();
     } catch (err) {
       error = String(err);
     }

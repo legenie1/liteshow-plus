@@ -12,6 +12,7 @@
   import {
     isValidSong,
     lyricsToRows,
+    liveIndex,
     matchesLyrics,
     matchesTitle,
     newSongId,
@@ -100,9 +101,10 @@
     void $lyricsSongId;
     previewIndex = null;
   });
-  const isLive = (index: number) =>
-    $currentPrayer !== null &&
-    JSON.stringify($currentPrayer) === JSON.stringify(passages[index]);
+  // A repeated chorus makes identical slides: only one of them is marked live.
+  const liveSlide = $derived(
+    liveIndex(passages, $currentPrayer, $lyricsSection),
+  );
 
   // The queue holds songs in the order of the service. A song that was deleted
   // since is left out of the list.
@@ -387,14 +389,15 @@
             class="slide kind-{section.kind}"
             class:unnamed={!section.label}
             class:active={(previewIndex ?? $lyricsSection) === index}
-            class:live={isLive(index)}
+            class:live={liveSlide === index}
             aria-pressed={(previewIndex ?? $lyricsSection) === index}
             onclick={() => (previewIndex = index)}
             ondblclick={() => projectSection(index)}
           >
             <!-- The tag sits in the corner, out of the flow: going live must not
                  change the row's height and shake the list. -->
-            {#if isLive(index)}<span class="s-live">{$t("live")}</span>{/if}
+            {#if liveSlide === index}<span class="s-live">{$t("live")}</span
+              >{/if}
             <span class="s-body">
               {#if section.label}<span class="s-label">{section.label}</span
                 >{/if}

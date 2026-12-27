@@ -35,6 +35,7 @@ pub fn run() {
             commands::thumbnails::get_thumbnail,
             commands::monitors::list_monitors,
             commands::monitors::open_projection_window,
+            commands::monitors::hide_projection_window,
             commands::projection::get_projection_state,
             commands::projection::set_current_image,
             commands::projection::set_current_prayer,

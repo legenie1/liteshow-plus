@@ -20,10 +20,16 @@
     videoProgress,
   } from "$lib/stores/projection";
   import { showTheme } from "$lib/stores/theme";
+  import { removedSlot } from "$lib/stores/media";
   import { stepImagePath, stepVideoName } from "$lib/keyboard-nav";
   import { jumpTarget } from "$lib/video";
   import { shortcutsOpen } from "$lib/stores/shortcuts";
   import type { Tab } from "$lib/stores/videos";
+
+  function removedAt(key: string | null): number | undefined {
+    const slot = get(removedSlot);
+    return slot && slot.key === key ? slot.index : undefined;
+  }
 
   function step(delta: number) {
     if (["prayer", "bible", "dictionary", "lyrics"].includes(get(activeTab)))
@@ -31,12 +37,12 @@
     if (get(activeTab) === "videos") {
       // Arrows move the preview. Only Enter (or a double-click) projects.
       const from = get(previewVideo) ?? get(currentVideo);
-      const nextName = stepVideoName(get(videos), from, delta);
+      const nextName = stepVideoName(get(videos), from, delta, removedAt(from));
       if (nextName) previewVideo.set(nextName);
       return;
     }
     const from = get(resumeImage) ?? get(currentImage);
-    const nextPath = stepImagePath(get(images), from, delta);
+    const nextPath = stepImagePath(get(images), from, delta, removedAt(from));
     if (nextPath) selectImage(nextPath);
   }
 
