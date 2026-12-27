@@ -12,6 +12,7 @@
   } from "$lib/stores/projection";
   import { moveVideo, removeVideo } from "$lib/stores/media";
   import { sortable } from "$lib/sortable";
+  import EmptyState from "$lib/components/EmptyState.svelte";
   import VideoRow from "$lib/components/VideoRow.svelte";
   import VideoPreview from "$lib/components/VideoPreview.svelte";
   import VideoPlayer from "$lib/components/VideoPlayer.svelte";
@@ -30,7 +31,11 @@
 
 <div class="videos">
   {#if $videos.length === 0}
-    <p class="empty">{$t("noVideos")}</p>
+    <EmptyState
+      kind="videos"
+      title={$t("noVideos")}
+      hint={$t("noVideosHint")}
+    />
   {:else}
     <ul class="grid" use:sortable={moveVideo}>
       {#each $videos as video (video.name)}
@@ -112,12 +117,5 @@
     overflow-y: auto;
     scrollbar-gutter: stable;
     border-left: 1px solid var(--line);
-  }
-
-  .empty {
-    display: grid;
-    place-items: center;
-    margin: 0;
-    color: var(--muted);
   }
 </style>

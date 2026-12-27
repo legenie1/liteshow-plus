@@ -130,6 +130,12 @@ Sans internet (couper le Wi-Fi) :
 - [ ] App lancée sans câble, puis câble branché (Windows en mode « Étendre ») : « Rechercher les écrans » dans le menu écran trouve le projecteur, la projection s'y ouvre avec ce qui était choisi
 - [ ] Câble débranché puis « Rechercher les écrans » : la fenêtre de projection ne couvre pas l'écran de contrôle, le voyant passe au rouge ; rebrancher et rechercher reprend la projection
 
+## Vidéos parmi les diapos
+
+- [ ] Choisir un dossier avec des images et une vidéo : elles sont toutes dans « Diapos », triées par nom ; la tuile vidéo a une image et un ▶
+- [ ] Clic sur la vidéo : elle joue sur le projecteur, une barre apparaît en bas de sa tuile (lecture/pause, progression qu'on peut glisser, temps restant, son, boucle), sans relancer la vidéo ni déplacer la tuile ; Espace fait de même ; la flèche droite passe à la diapo suivante
+- [ ] Déposer une vidéo sur l'onglet « Diapos » l'y ajoute ; choisir ensuite un dossier dans « Vidéos » ne l'empêche pas de jouer
+
 ## Retirer et réordonner (Diapos et Vidéos)
 
 - [ ] La croix d'une tuile la retire de la liste, le fichier reste dans son dossier ; rouvrir le dossier la fait revenir
@@ -141,8 +147,10 @@ Sans internet (couper le Wi-Fi) :
 
 ## Onglet Paroles
 
+- [ ] Modifier un chant qui est dans la file (un des siens, puis un de la bibliothèque via « Modifier une copie ») : l'entrée garde sa place, montre le nouveau titre et ouvre la version modifiée
 - [ ] Onglet "Paroles" sans aucun chant : le message invite à utiliser "Ajouter un chant"
 - [ ] "Ajouter un chant" : le curseur est dans le titre ; une ligne vide avec "label" en filigrane dans la barre et les paroles dessous ; "Enregistrer" est grisé tant qu'il manque le titre ou des paroles ; une fois enregistré, le chant apparaît dans la liste, sélectionné, avec "à moi"
+- [ ] Long texte collé puis Ctrl+Entrée sur une ligne : les lignes en dessous passent dans la diapo suivante (la ligne elle-même aussi si le curseur est à son début)
 - [ ] Ctrl+Entrée dans les paroles crée une ligne dessous avec le curseur dedans ; Entrée dans un label passe aux paroles ; la barre de la ligne devient bordeaux en tapant "Refrain", ocre avec "Couplet 1", vert-bleu avec "Pont", grise si le label est vide
 - [ ] Le bouton de duplication copie le nom et les paroles dessous ; la croix supprime la ligne (la dernière ligne restante est seulement vidée) ; "Ajouter une diapo" fait comme Ctrl+Entrée
 - [ ] Une ligne dont les paroles sont vides n'est pas enregistrée ; une ligne vide au milieu des paroles d'une même ligne ne coupe pas la diapo en deux

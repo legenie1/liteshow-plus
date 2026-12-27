@@ -3,13 +3,15 @@
   import { invoke } from "@tauri-apps/api/core";
   import {
     imagesFromPaths,
+    inDropOrder,
     mergeDropped,
     mergeVideos,
     videoPathsFrom,
   } from "$lib/dropped-images";
   import { images } from "$lib/stores/images";
   import { activeTab, videos } from "$lib/stores/videos";
-  import type { VideoFile } from "$lib/types";
+  import type { ImageFile, VideoFile } from "$lib/types";
+  import { get } from "svelte/store";
   import { t } from "$lib/i18n";
 
   // Images and videos dragged from anywhere (Explorer, a downloads folder, a chat
@@ -17,7 +19,26 @@
   // projected by a drop.
   let hovering = $state(false);
 
+  // On the "Slides" tab, videos join the slides, in the order they were dropped.
+  async function addToSlides(paths: string[]) {
+    const pictures = imagesFromPaths(paths);
+    const videoPaths = videoPathsFrom(paths);
+    let clips: ImageFile[] = [];
+    if (videoPaths.length > 0) {
+      try {
+        clips = await invoke<ImageFile[]>("add_slide_videos", {
+          paths: videoPaths,
+        });
+      } catch {
+        // A refused video adds nothing; the pictures still come in.
+      }
+    }
+    const found = inDropOrder(paths, [...pictures, ...clips]);
+    images.update((current) => mergeDropped(current, found));
+  }
+
   async function addDropped(paths: string[]) {
+    if (get(activeTab) === "slides") return addToSlides(paths);
     const pictures = imagesFromPaths(paths);
     if (pictures.length > 0) {
       images.update((current) => mergeDropped(current, pictures));

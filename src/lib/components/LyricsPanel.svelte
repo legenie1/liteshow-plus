@@ -14,6 +14,7 @@
     lyricsToRows,
     liveIndex,
     matchesLyrics,
+    splitAtCursor,
     matchesTitle,
     newSongId,
     parseLyrics,
@@ -25,6 +26,7 @@
   } from "$lib/songs";
   import { t } from "$lib/i18n";
   import type { QueueItem } from "$lib/queue";
+  import type { PrayerPoint } from "$lib/types";
   import { songQueue } from "$lib/stores/queue";
   import AlignToolbar from "$lib/components/AlignToolbar.svelte";
   import LiveScreen from "$lib/components/LiveScreen.svelte";
@@ -41,6 +43,8 @@
   interface Draft {
     /** null while writing a new song (also when copying a built-in one). */
     id: string | null;
+    /** The song opened in the editor, a built-in one included. */
+    source: string | null;
     title: string;
     rows: EditorRow[];
   }
@@ -84,9 +88,8 @@
   const passages = $derived(
     selected ? sections.map((s) => sectionPassage(selected, s)) : [],
   );
-  // A click puts a slide in the preview, where it can be checked before anyone
-  // sees it; a double click, Enter or "Project" sends it to the projector. With
-  // nothing clicked yet, the preview shows the slide on screen.
+  // A click projects a slide straight away, as during worship there is no time
+  // for a second step. The preview follows the slide last projected.
   let previewIndex = $state<number | null>(null);
   const preview = $derived(
     passages[previewIndex ?? $lyricsSection ?? -1] ?? null,
@@ -115,18 +118,18 @@
     selected !== null && $songQueue.some((item) => item.id === selected.id),
   );
 
+  // What a queue entry shows of its song: the title and the first slide.
+  const queueCard = (song: Song): PrayerPoint => ({
+    number: "",
+    text: song.title,
+    reference: "",
+    verse: parseLyrics(song.lyrics)[0]?.text ?? "",
+    kind: "lyrics",
+  });
+
   function enqueue() {
     if (!selected || inQueue) return;
-    songQueue.add(
-      {
-        number: "",
-        text: selected.title,
-        reference: "",
-        verse: sections[0]?.text ?? "",
-        kind: "lyrics",
-      },
-      selected.id,
-    );
+    songQueue.add(queueCard(selected), selected.id);
   }
 
   const songOf = (item: QueueItem) =>
@@ -164,8 +167,8 @@
     confirmingDelete = false;
   }
 
-  // Projects a slide (double click, Enter, "Project", arrow keys); the preview
-  // follows it.
+  // Projects a slide (click, Enter, "Project", arrow keys); the preview follows
+  // it.
   async function projectSection(index: number) {
     const passage = passages[index];
     if (!passage) return;
@@ -180,7 +183,7 @@
   }
 
   async function startNew() {
-    draft = { id: null, title: "", rows: [newRow()] };
+    draft = { id: null, source: null, title: "", rows: [newRow()] };
     await tick();
     document.getElementById("lyrics-title")?.focus();
   }
@@ -190,6 +193,7 @@
     const rows = lyricsToRows(song.lyrics).map((r) => newRow(r.label, r.text));
     draft = {
       id: song.builtIn ? null : song.id,
+      source: song.id,
       title: song.title,
       rows: rows.length > 0 ? rows : [newRow()],
     };
@@ -202,14 +206,23 @@
   );
 
   // A new slide goes right below the current one, cursor in its lyrics, like the
-  // song editor it is modelled on: Ctrl+Enter, then keep typing.
-  async function addRow(after: number) {
+  // song editor it is modelled on: Ctrl+Enter, then keep typing. From inside the
+  // lyrics, what follows the cursor moves into it, so that a whole song pasted in
+  // one slide is cut up by walking down it.
+  async function addRow(after: number, cursor?: number) {
     if (!draft) return;
-    draft.rows.splice(after + 1, 0, newRow());
+    const row = draft.rows[after];
+    let moved = "";
+    if (cursor !== undefined) {
+      [row.text, moved] = splitAtCursor(row.text, cursor);
+    }
+    draft.rows.splice(after + 1, 0, newRow("", moved));
     await tick();
-    editorRows
-      ?.querySelector<HTMLTextAreaElement>(`[data-row="${after + 1}"] textarea`)
-      ?.focus();
+    const next = editorRows?.querySelector<HTMLTextAreaElement>(
+      `[data-row="${after + 1}"] textarea`,
+    );
+    next?.focus();
+    next?.setSelectionRange(0, 0);
   }
 
   // The chorus comes back after every verse: copying it is quicker than retyping.
@@ -233,7 +246,13 @@
     if (Number.isNaN(index) || event.key !== "Enter") return;
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
-      addRow(index);
+      const target = event.target as HTMLElement;
+      addRow(
+        index,
+        target instanceof HTMLTextAreaElement
+          ? target.selectionStart
+          : undefined,
+      );
     } else if ((event.target as HTMLElement).tagName === "INPUT") {
       // Enter in a label moves on to its lyrics.
       event.preventDefault();
@@ -259,6 +278,8 @@
         ? all.map((s) => (s.id === song.id ? song : s))
         : [...all, song],
     );
+    // The queue follows the edit, to the new copy when it was a library song.
+    if (draft.source) songQueue.swap(draft.source, song.id, queueCard(song));
     lyricsSongId.set(song.id);
     lyricsSection.set(null);
     filter = "";
@@ -391,8 +412,7 @@
             class:active={(previewIndex ?? $lyricsSection) === index}
             class:live={liveSlide === index}
             aria-pressed={(previewIndex ?? $lyricsSection) === index}
-            onclick={() => (previewIndex = index)}
-            ondblclick={() => projectSection(index)}
+            onclick={() => projectSection(index)}
           >
             <!-- The tag sits in the corner, out of the flow: going live must not
                  change the row's height and shake the list. -->

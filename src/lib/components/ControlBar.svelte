@@ -79,12 +79,15 @@
         videoFolderPath.set(selected);
         videos.set(found);
       } else {
-        const found = await invoke<ImageFile[]>("list_images", {
+        const found = await invoke<ImageFile[]>("list_slides", {
           folder: selected,
         });
         folderPath.set(selected);
         images.set(found);
-        loadTheme(selected, found);
+        loadTheme(
+          selected,
+          found.filter((slide) => !slide.video),
+        );
       }
     } catch (err) {
       error = String(err);

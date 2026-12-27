@@ -7,7 +7,7 @@ use serde::Serialize;
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::commands::images::natural_cmp;
+use crate::commands::images::{list_images, natural_cmp, ImageFile};
 use crate::error::AppError;
 use crate::state::AppState;
 
@@ -117,11 +117,11 @@ fn serve_video(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
     let folder = state.video_folder.lock().ok().and_then(|f| f.clone());
     let Some(path) =
         percent_decode(request.uri().path().trim_start_matches('/')).and_then(|name| {
-            let dropped = state
-                .extra_videos
-                .lock()
-                .ok()
-                .and_then(|extra| extra.get(&name).cloned());
+            let registered = |map: &std::sync::Mutex<HashMap<String, PathBuf>>| {
+                map.lock().ok().and_then(|map| map.get(&name).cloned())
+            };
+            let dropped =
+                registered(&state.slide_videos).or_else(|| registered(&state.extra_videos));
             dropped
                 .filter(|path| path.is_file())
                 .or_else(|| folder.and_then(|folder| resolve_video(&folder, &name)))
@@ -262,6 +262,76 @@ pub fn add_videos(
     Ok(added)
 }
 
+/// An item of the "Slides" tab: a picture, or a video when `video` holds the name
+/// the video protocol serves it under.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Slide {
+    pub name: String,
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video: Option<String>,
+}
+
+/// The served name of a slide video: the same one for the same file. The `|` can't
+/// appear in a Windows file name, so it never clashes with a listed video.
+fn slide_video_name(registered: &mut HashMap<String, PathBuf>, path: &Path) -> Option<String> {
+    let file_name = path.file_name()?.to_str()?;
+    if let Some((name, _)) = registered.iter().find(|(_, known)| *known == path) {
+        return Some(name.clone());
+    }
+    let name = format!("|{}|{file_name}", registered.len());
+    registered.insert(name.clone(), path.to_path_buf());
+    Some(name)
+}
+
+fn video_slides(state: &AppState, paths: Vec<PathBuf>) -> Result<Vec<Slide>, AppError> {
+    let mut registered = state
+        .slide_videos
+        .lock()
+        .map_err(|_| AppError::new("slide_videos lock poisoned"))?;
+    Ok(paths
+        .into_iter()
+        .filter(|path| path.is_file() && is_supported_video(path))
+        .filter_map(|path| {
+            Some(Slide {
+                video: Some(slide_video_name(&mut registered, &path)?),
+                name: path.file_name()?.to_str()?.to_string(),
+                path: path.to_str()?.to_string(),
+            })
+        })
+        .collect())
+}
+
+/// The pictures and videos of a folder, together, in natural name order.
+#[tauri::command(async)]
+pub fn list_slides(state: tauri::State<AppState>, folder: String) -> Result<Vec<Slide>, AppError> {
+    let videos = fs::read_dir(&folder)?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .collect();
+    let mut slides = video_slides(&state, videos)?;
+    slides.extend(
+        list_images(folder)?
+            .into_iter()
+            .map(|image: ImageFile| Slide {
+                name: image.name,
+                path: image.path,
+                video: None,
+            }),
+    );
+    slides.sort_by(|a, b| natural_cmp(&a.name, &b.name));
+    Ok(slides)
+}
+
+/// Registers videos dropped onto the "Slides" tab.
+#[tauri::command(async)]
+pub fn add_slide_videos(
+    state: tauri::State<AppState>,
+    paths: Vec<String>,
+) -> Result<Vec<Slide>, AppError> {
+    video_slides(&state, paths.into_iter().map(PathBuf::from).collect())
+}
+
 /// Asks the projection window to play/pause the current video.
 #[tauri::command]
 pub fn toggle_video_playback(app: AppHandle) -> Result<(), AppError> {
@@ -338,6 +408,17 @@ mod tests {
         // The same file again keeps its name; another file with that name does not.
         assert_eq!(unique_name("intro.mp4", None, &extra, &a), "intro.mp4");
         assert_eq!(unique_name("intro.mp4", None, &extra, &b), "intro (2).mp4");
+    }
+
+    #[test]
+    fn slide_videos_keep_one_name_per_file() {
+        let mut registered = HashMap::new();
+        let a = PathBuf::from("/a/intro.mp4");
+        let b = PathBuf::from("/b/intro.mp4");
+        let first = slide_video_name(&mut registered, &a);
+        assert_eq!(first.as_deref(), Some("|0|intro.mp4"));
+        assert_eq!(slide_video_name(&mut registered, &a), first);
+        assert_ne!(slide_video_name(&mut registered, &b), first);
     }
 
     #[test]

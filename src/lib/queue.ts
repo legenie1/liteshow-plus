@@ -40,6 +40,22 @@ export function updateItem(
   return queue.map((item) => (item.id === id ? { ...item, passage } : item));
 }
 
+/**
+ * Puts another entry where `oldId` was, in the same place: a song edited as a
+ * copy gets a new id. An entry already under `newId` is dropped, never doubled.
+ */
+export function swapItem(
+  queue: QueueItem[],
+  oldId: string,
+  newId: string,
+  passage: PrayerPoint,
+): QueueItem[] {
+  if (!queue.some((item) => item.id === oldId)) return queue;
+  return queue
+    .filter((item) => item.id === oldId || item.id !== newId)
+    .map((item) => (item.id === oldId ? { id: newId, passage } : item));
+}
+
 export function removeItem(queue: QueueItem[], id: string): QueueItem[] {
   return queue.filter((item) => item.id !== id);
 }

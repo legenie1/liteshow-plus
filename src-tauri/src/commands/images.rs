@@ -63,7 +63,6 @@ pub(crate) fn natural_cmp(a: &str, b: &str) -> Ordering {
         .then_with(|| a.cmp(b))
 }
 
-#[tauri::command(async)]
 pub fn list_images(folder: String) -> Result<Vec<ImageFile>, AppError> {
     let mut images: Vec<ImageFile> = fs::read_dir(&folder)?
         .filter_map(|entry| entry.ok())

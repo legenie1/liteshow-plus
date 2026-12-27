@@ -12,6 +12,7 @@ import {
   sortSongs,
   type Song,
   liveIndex,
+  splitAtCursor,
 } from "./songs";
 
 const song = (title: string): Song => ({
@@ -204,5 +205,26 @@ describe("liveIndex", () => {
     expect(liveIndex(passages, slide("chorus"), 1)).toBe(0);
     expect(liveIndex(passages, slide("bridge"), 0)).toBe(-1);
     expect(liveIndex(passages, null, 0)).toBe(-1);
+  });
+});
+
+describe("splitAtCursor", () => {
+  const text = "one\ntwo\nthree";
+
+  it("moves the lines below the cursor's line", () => {
+    expect(splitAtCursor(text, 7)).toEqual(["one\ntwo", "three"]);
+    expect(splitAtCursor(text, 5)).toEqual(["one\ntwo", "three"]);
+  });
+
+  it("takes the line along when the cursor is at its start", () => {
+    expect(splitAtCursor(text, 4)).toEqual(["one", "two\nthree"]);
+  });
+
+  it("leaves the next slide empty at the end", () => {
+    expect(splitAtCursor(text, text.length)).toEqual([text, ""]);
+  });
+
+  it("drops the blank lines around the cut", () => {
+    expect(splitAtCursor("one\n\ntwo", 3)).toEqual(["one", "two"]);
   });
 });

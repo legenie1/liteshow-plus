@@ -122,6 +122,24 @@ export function liveIndex(
     : passages.findIndex(matches);
 }
 
+/**
+ * Cuts a slide's lyrics at the cursor, between two lines: what stays and what
+ * moves to the next slide. The line the cursor is on stays whole, unless the
+ * cursor is at its start, where it moves down with the rest.
+ */
+export function splitAtCursor(text: string, cursor: number): [string, string] {
+  const atLineStart = cursor === 0 || text[cursor - 1] === "\n";
+  const lineEnd = text.indexOf("\n", cursor);
+  const cut = atLineStart ? cursor : lineEnd === -1 ? text.length : lineEnd;
+  return [
+    text.slice(0, cut).trimEnd(),
+    text
+      .slice(cut)
+      .replace(/^\s*\n/, "")
+      .trimEnd(),
+  ];
+}
+
 const fold = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

@@ -1,11 +1,7 @@
 import { get, writable } from "svelte/store";
 import { folderPath } from "$lib/stores/images";
-import {
-  currentImage,
-  isBlackout,
-  resumeImage,
-  selectImage,
-} from "$lib/stores/projection";
+import { liveSlidePath, showSlide } from "$lib/stores/slides";
+import { isBlackout, resumeImage, selectImage } from "$lib/stores/projection";
 import type { ImageFile } from "$lib/types";
 
 const STORAGE_PREFIX = "liteshow.theme:";
@@ -46,11 +42,11 @@ export async function showTheme(): Promise<void> {
   const theme = get(themeImage);
   if (!theme) return;
 
-  const current = get(currentImage);
+  const current = get(liveSlidePath);
   const resume = get(resumeImage);
 
   if (current === theme && !get(isBlackout)) {
-    if (resume) await selectImage(resume);
+    if (resume) await showSlide(resume);
     return;
   }
 

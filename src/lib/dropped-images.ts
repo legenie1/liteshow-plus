@@ -47,6 +47,16 @@ export function imagesFromPaths(paths: string[]): ImageFile[] {
   return found;
 }
 
+/** The pictures and videos among dropped paths, kept in the order of the drop. */
+export function inDropOrder<T extends { path: string }>(
+  paths: string[],
+  found: T[],
+): T[] {
+  return [...found].sort(
+    (a, b) => paths.indexOf(a.path) - paths.indexOf(b.path),
+  );
+}
+
 /** `current` followed by the dropped images it does not already hold. */
 export function mergeDropped(
   current: ImageFile[],

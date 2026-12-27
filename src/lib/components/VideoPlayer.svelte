@@ -12,7 +12,12 @@
     videoSection,
   } from "$lib/stores/projection";
   import { activeTab } from "$lib/stores/videos";
-  import { formatTime, needsResync, type VideoProgress } from "$lib/video";
+  import {
+    displayName,
+    formatTime,
+    needsResync,
+    type VideoProgress,
+  } from "$lib/video";
   import { t } from "$lib/i18n";
 
   // What the projector is playing: a muted copy that follows it (same position,
@@ -177,7 +182,7 @@
     >
   </div>
 
-  <div class="name" title={$currentVideo ?? ""}>{$currentVideo ?? ""}</div>
+  <div class="name">{displayName($currentVideo ?? "")}</div>
 </section>
 
 <style>

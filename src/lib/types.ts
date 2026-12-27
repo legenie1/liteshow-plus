@@ -1,6 +1,8 @@
 export interface ImageFile {
   name: string;
   path: string;
+  /** Set for a video among the slides: the name the video protocol serves it under. */
+  video?: string;
 }
 
 export type SlideKind = "prayer" | "bible" | "dictionary" | "lyrics";

@@ -9,14 +9,17 @@ import { moveIndex } from "$lib/reorder";
 // files stay on disk, and what is on the projector stays there.
 
 /** Where the last removed item was, so the arrows carry on from there. */
-export const removedSlot = writable<{ key: string; index: number } | null>(
-  null,
-);
+export const removedSlot = writable<{
+  key: string;
+  index: number;
+  /** For a video among the slides: the name it is served under. */
+  video?: string;
+} | null>(null);
 
 export function removeImage(path: string): void {
   const index = get(images).findIndex((image) => image.path === path);
   if (index < 0) return;
-  removedSlot.set({ key: path, index });
+  removedSlot.set({ key: path, index, video: get(images)[index].video });
   images.update((list) => list.filter((image) => image.path !== path));
   // Not forgotten in storage: listing the folder again brings both back.
   if (get(themeImage) === path) themeImage.set(null);

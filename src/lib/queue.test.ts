@@ -8,6 +8,7 @@ import {
   snippet,
   updateItem,
   type QueueItem,
+  swapItem,
 } from "./queue";
 import type { PrayerPoint } from "./types";
 
@@ -140,5 +141,28 @@ describe("parseQueue", () => {
       null,
     ]);
     expect(parseQueue(raw).map((i) => i.id)).toEqual(["1"]);
+  });
+});
+
+describe("swapItem", () => {
+  const card = (text: string) => ({
+    number: "",
+    text,
+    reference: "",
+    verse: "",
+    kind: "lyrics" as const,
+  });
+  const queue = ["a", "b", "c"].map((id) => ({ id, passage: card(id) }));
+  const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+  it("replaces an entry in place", () => {
+    const next = swapItem(queue, "b", "copy", card("edited"));
+    expect(ids(next)).toEqual(["a", "copy", "c"]);
+    expect(next[1].passage.text).toBe("edited");
+  });
+
+  it("never doubles an entry, and ignores a song that is not queued", () => {
+    expect(ids(swapItem(queue, "a", "c", card("c")))).toEqual(["c", "b"]);
+    expect(swapItem(queue, "z", "y", card("y"))).toBe(queue);
   });
 });

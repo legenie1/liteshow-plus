@@ -5,6 +5,7 @@ import {
   moveItemTo,
   parseQueue,
   removeItem,
+  swapItem,
   updateItem,
   type QueueItem,
 } from "$lib/queue";
@@ -41,6 +42,8 @@ function createQueue(key: string) {
     /** Swaps the slide of an item, e.g. after highlighting words in it. */
     replace: (id: string, passage: PrayerPoint) =>
       update((queue) => updateItem(queue, id, passage)),
+    swap: (oldId: string, newId: string, passage: PrayerPoint) =>
+      update((queue) => swapItem(queue, oldId, newId, passage)),
     remove: (id: string) => update((queue) => removeItem(queue, id)),
     move: (id: string, delta: -1 | 1) =>
       update((queue) => moveItem(queue, id, delta)),

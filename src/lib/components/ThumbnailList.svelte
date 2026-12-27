@@ -2,16 +2,29 @@
   import { tick } from "svelte";
   import { flip } from "svelte/animate";
   import { images } from "$lib/stores/images";
-  import { currentImage, selectImage } from "$lib/stores/projection";
+  import { currentVideo, videoProgress } from "$lib/stores/projection";
+  import { liveSlidePath, showSlide } from "$lib/stores/slides";
+  import { listen } from "@tauri-apps/api/event";
+  import type { VideoProgress } from "$lib/video";
   import { themeImage, toggleTheme } from "$lib/stores/theme";
   import { useAsBackground } from "$lib/stores/backgrounds";
   import { moveImage, removeImage } from "$lib/stores/media";
   import { sortable } from "$lib/sortable";
+  import EmptyState from "$lib/components/EmptyState.svelte";
   import ThumbnailRow from "$lib/components/ThumbnailRow.svelte";
   import BackgroundMenu from "$lib/components/BackgroundMenu.svelte";
   import { t } from "$lib/i18n";
   import type { SlideKind } from "$lib/types";
 
+  // The projection window reports where its video is, for the live tile's bar.
+  $effect(() => {
+    const unlisten = listen<VideoProgress>("video-progress", (event) => {
+      videoProgress.set(event.payload);
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  });
   let menu = $state<{ path: string; x: number; y: number } | null>(null);
   // The result of the last "set as background": nothing else on this tab shows it.
   let notice = $state<{ text: string; failed: boolean } | null>(null);
@@ -50,16 +63,17 @@
 </script>
 
 {#if $images.length === 0}
-  <p class="empty">{$t("noImages")}</p>
+  <EmptyState kind="images" title={$t("noImages")} hint={$t("noImagesHint")} />
 {:else}
   <ul class="grid" use:sortable={moveImage}>
     {#each $images as image (image.path)}
       <li animate:flip={{ duration: () => (removing ? 180 : 0) }}>
         <ThumbnailRow
           {image}
-          selected={$currentImage === image.path}
+          selected={$liveSlidePath === image.path}
           isTheme={$themeImage === image.path}
-          onselect={() => selectImage(image.path)}
+          onselect={() => showSlide(image.path)}
+          onair={Boolean(image.video) && image.video === $currentVideo}
           ontheme={() => toggleTheme(image.path)}
           onremove={() => remove(image.path)}
           onmenu={(event) =>
@@ -123,13 +137,5 @@
 
   .notice.failed {
     color: #ff6b6b;
-  }
-
-  .empty {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    color: var(--muted);
   }
 </style>

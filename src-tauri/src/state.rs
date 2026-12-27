@@ -41,7 +41,11 @@ pub struct AppState {
     /// Videos dropped onto the window from elsewhere, by the bare name the frontend
     /// uses for them. Cleared whenever a folder is listed.
     pub extra_videos: Mutex<HashMap<String, PathBuf>>,
-    /// File name (not path) of the projected video: in `video_folder` or `extra_videos`.
+    /// Videos that sit among the slides, by the name they are served under. Never
+    /// cleared, so listing a folder in the "Videos" tab can't take them away.
+    pub slide_videos: Mutex<HashMap<String, PathBuf>>,
+    /// Served name (never a path) of the projected video: in `video_folder`,
+    /// `extra_videos` or `slide_videos`.
     pub current_video: Mutex<Option<String>>,
     pub current_prayer: Mutex<Option<PrayerPoint>>,
     /// Bumped on every video selection so that picking the same video again restarts it.

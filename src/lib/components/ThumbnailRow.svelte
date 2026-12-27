@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
+  import { convertFileSrc, invoke } from "@tauri-apps/api/core";
   import { enqueue } from "$lib/task-queue";
   import { t } from "$lib/i18n";
+  import TileTransport from "$lib/components/TileTransport.svelte";
   import type { ImageFile } from "$lib/types";
 
   interface Props {
@@ -11,6 +12,8 @@
     onselect: () => void;
     ontheme: () => void;
     onremove: () => void;
+    /** This slide is the video on the projector. */
+    onair: boolean;
     /** Right click (or the menu key): opens the "set as background" menu. */
     onmenu: (event: MouseEvent) => void;
   }
@@ -23,6 +26,7 @@
     ontheme,
     onremove,
     onmenu,
+    onair,
   }: Props = $props();
 
   let button = $state<HTMLButtonElement>();
@@ -50,7 +54,7 @@
   });
 
   $effect(() => {
-    if (!visible) return;
+    if (!visible || image.video) return;
     let cancelled = false;
     const source = path;
     thumbnail = null;
@@ -82,25 +86,47 @@
     onclick={onselect}
     oncontextmenu={(event) => {
       event.preventDefault();
-      onmenu(event);
+      // A video can't be a slide background.
+      if (!image.video) onmenu(event);
     }}
   >
     <span class="thumb">
-      {#if thumbnail}
+      {#if image.video}
+        {#if visible}
+          <!-- Metadata only: the frame at 0.5 s is the thumbnail. -->
+          <video
+            src="{convertFileSrc(image.video, 'lsvideo')}#t=0.5"
+            preload="metadata"
+            muted
+            tabindex="-1"
+          ></video>
+        {/if}
+        {#if !onair}
+          <span class="play" aria-hidden="true">▶</span>
+        {/if}
+      {:else if thumbnail}
         <img src={thumbnail} alt="" />
       {/if}
     </span>
     <span class="name" title={image.name}>{image.name}</span>
   </button>
-  <button
-    class="star"
-    class:on={isTheme}
-    aria-pressed={isTheme}
-    title={isTheme ? $t("themeRemove") : $t("themeSet")}
-    onclick={ontheme}
-  >
-    ★
-  </button>
+  {#if onair}
+    <!-- Laid over the thumbnail, beside the slide button: buttons can't nest. -->
+    <div class="transport">
+      <TileTransport />
+    </div>
+  {/if}
+  {#if !image.video}
+    <button
+      class="star"
+      class:on={isTheme}
+      aria-pressed={isTheme}
+      title={isTheme ? $t("themeRemove") : $t("themeSet")}
+      onclick={ontheme}
+    >
+      ★
+    </button>
+  {/if}
   <button
     class="remove"
     data-nodrag
@@ -171,6 +197,22 @@
     color: #ff6b6b;
   }
 
+  .transport {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    pointer-events: none;
+  }
+
+  .transport :global(.bar) {
+    border-radius: 0 0 6px 6px;
+    pointer-events: auto;
+  }
+
   .slide {
     display: block;
     width: 100%;
@@ -184,6 +226,7 @@
   }
 
   .thumb {
+    position: relative;
     display: block;
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -192,7 +235,20 @@
     outline: 1px solid var(--line);
   }
 
-  .thumb img {
+  .play {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.75rem;
+  }
+
+  .thumb img,
+  .thumb video {
+    pointer-events: none;
     display: block;
     width: 100%;
     height: 100%;

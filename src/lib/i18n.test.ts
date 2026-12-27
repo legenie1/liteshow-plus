@@ -21,11 +21,11 @@ describe("t", () => {
   });
 
   it("fills placeholders", () => {
-    expect(get(t)("imagesMany", { n: 12 })).toBe("12 images");
+    expect(get(t)("imagesMany", { n: 12 })).toBe("12 slides");
   });
 
   it("leaves an unknown placeholder untouched", () => {
-    expect(get(t)("imagesMany")).toBe("{n} images");
+    expect(get(t)("imagesMany")).toBe("{n} slides");
   });
 });
 

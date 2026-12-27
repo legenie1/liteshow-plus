@@ -61,3 +61,10 @@ export function jumpTarget(
 export function needsResync(local: number, remote: number, playing: boolean) {
   return Math.abs(local - remote) > (playing ? 0.8 : 0.1);
 }
+
+/** A video's file name, without the prefix a video among the slides is served under. */
+export const displayName = (name: string) => name.replace(/^\|\d+\|/, "");
+
+/** Whether a served name is that of a video among the slides. */
+export const isSlideVideo = (name: string | null) =>
+  name !== null && name.startsWith("|");
