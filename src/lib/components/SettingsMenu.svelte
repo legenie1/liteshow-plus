@@ -78,7 +78,6 @@
     ({
       kind,
       title: "settingsScreenMargin",
-      hint: "settingsScreenMarginHint",
     }) as const;
   const INSET_SECTIONS = {
     slides: [margins("slideMargin")],
@@ -88,7 +87,6 @@
       {
         kind: "textPadding",
         title: "settingsTextPadding",
-        hint: "settingsTextPaddingHint",
       },
     ],
   } as const;
@@ -225,10 +223,8 @@
                 </select>
               </label>
             {/each}
-          </section>
 
-          <section>
-            <span class="section-title">{$t("settingsOwnBackgrounds")}</span>
+            <span class="sub-title">{$t("settingsOwnBackgrounds")}</span>
             {#each $backgroundNames as name (name)}
               <div class="own">
                 <span
@@ -259,13 +255,11 @@
             {#if backgroundError}
               <span class="error">{backgroundError}</span>
             {/if}
-            <span class="field-label">{$t("bgAddHint")}</span>
           </section>
 
           <section>
-            <span class="section-title">{$t("settingsTransition")}</span>
             <label class="row">
-              <span>{$t("settingsTransitionDuration")}</span>
+              <span class="section-title">{$t("settingsTransition")}</span>
               <!-- Committed on Enter or when leaving the field: a value being
                    typed ("0.") must not be rewritten under the cursor. -->
               <input
@@ -274,6 +268,8 @@
                 min={FADE_RANGE.min / 1000}
                 max={FADE_RANGE.max / 1000}
                 step="1"
+                aria-label={$t("settingsTransitionDuration")}
+                title={$t("settingsTransitionDuration")}
                 value={$slideSettings.fadeMs / 1000}
                 onchange={(event) => {
                   const typed = event.currentTarget.valueAsNumber;
@@ -286,31 +282,30 @@
                 }}
               />
             </label>
-            <span class="field-label">{$t("settingsTransitionHint")}</span>
           </section>
 
           <section>
             <span class="section-title">{$t("settingsFooter")}</span>
-            <label class="stack">
-              <span class="field-label">{$t("settingsFooterText")}</span>
-              <input
-                type="text"
-                value={$slideSettings.footerText}
-                oninput={(event) => setFooterText(event.currentTarget.value)}
-              />
-              <span class="field-label">{$t("settingsFooterHint")}</span>
-            </label>
-            {#each KINDS as kind (kind)}
-              <label class="row">
-                <span>{$t(kindLabel[kind])}</span>
-                <input
-                  type="checkbox"
-                  checked={$slideSettings.footers[kind]}
-                  onchange={(event) =>
-                    setFooter(kind, event.currentTarget.checked)}
-                />
-              </label>
-            {/each}
+            <input
+              type="text"
+              aria-label={$t("settingsFooterText")}
+              title={$t("settingsFooterHint")}
+              value={$slideSettings.footerText}
+              oninput={(event) => setFooterText(event.currentTarget.value)}
+            />
+            <div class="switches">
+              {#each KINDS as kind (kind)}
+                <label class="switch">
+                  <input
+                    type="checkbox"
+                    checked={$slideSettings.footers[kind]}
+                    onchange={(event) =>
+                      setFooter(kind, event.currentTarget.checked)}
+                  />
+                  <span>{$t(kindLabel[kind])}</span>
+                </label>
+              {/each}
+            </div>
           </section>
         {:else if tab === "screen"}
           <div class="tabs" role="tablist">
@@ -324,30 +319,32 @@
               >
             {/each}
           </div>
-          {#each INSET_SECTIONS[screenTarget] as { kind, title, hint } (kind)}
+          {#each INSET_SECTIONS[screenTarget] as { kind, title } (kind)}
             <section>
               <span class="section-title">{$t(title)}</span>
-              {#each SIDES as side (side)}
-                <label class="row">
-                  <span>{$t(sideLabel[side])}</span>
-                  <input
-                    type="number"
-                    class="fade-input"
-                    min="0"
-                    max={INSET_MAX[kind]}
-                    step="0.5"
-                    value={$slideSettings[kind][side]}
-                    onchange={(event) => {
-                      const typed = event.currentTarget.valueAsNumber;
-                      if (Number.isFinite(typed)) setInset(kind, side, typed);
-                      event.currentTarget.value = String(
-                        $slideSettings[kind][side],
-                      );
-                    }}
-                  />
-                </label>
-              {/each}
-              <span class="field-label">{$t(hint)}</span>
+              <div class="sides">
+                {#each SIDES as side (side)}
+                  <label class="side {side}" title={$t(sideLabel[side])}>
+                    <input
+                      type="number"
+                      aria-label={$t(sideLabel[side])}
+                      class="fade-input"
+                      min="0"
+                      max={INSET_MAX[kind]}
+                      step="0.5"
+                      value={$slideSettings[kind][side]}
+                      onchange={(event) => {
+                        const typed = event.currentTarget.valueAsNumber;
+                        if (Number.isFinite(typed)) setInset(kind, side, typed);
+                        event.currentTarget.value = String(
+                          $slideSettings[kind][side],
+                        );
+                      }}
+                    />
+                  </label>
+                {/each}
+                <span class="mini-screen" aria-hidden="true"></span>
+              </div>
             </section>
           {/each}
         {:else if tab === "bible"}
@@ -373,15 +370,15 @@
           </section>
 
           <section>
-            <span class="section-title">{$t("settingsBiblePosition")}</span>
-            <AlignToolbar kind="bible" />
-            <span class="field-label">{$t("settingsBiblePositionHint")}</span>
+            <div class="row">
+              <span class="section-title">{$t("settingsBiblePosition")}</span>
+              <AlignToolbar kind="bible" />
+            </div>
           </section>
 
           <section>
-            <span class="section-title">{$t("settingsBibleTextSize")}</span>
             <label class="row">
-              <span>{$t("settingsBibleFontSize")}</span>
+              <span class="section-title">{$t("settingsBibleTextSize")}</span>
               <!-- Committed on Enter or when leaving the field, like the fade. -->
               <input
                 type="number"
@@ -389,6 +386,8 @@
                 min={BIBLE_FONT_RANGE.min}
                 max={BIBLE_FONT_RANGE.max}
                 step="1"
+                aria-label={$t("settingsBibleFontSize")}
+                title={$t("settingsBibleFontSize")}
                 value={$slideSettings.bibleFontSize}
                 onchange={(event) => {
                   const typed = event.currentTarget.valueAsNumber;
@@ -399,7 +398,6 @@
                 }}
               />
             </label>
-            <span class="field-label">{$t("settingsBibleFontSizeHint")}</span>
           </section>
         {:else}
           <section>
@@ -415,7 +413,6 @@
                 <i></i><i class="short"></i><i></i>
               </span>
             </span>
-            <span class="field-label">{$t("settingsLyricsHint")}</span>
           </section>
         {/if}
       </div>
@@ -562,8 +559,20 @@
   }
 
   .section-title {
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .sub-title {
+    margin-top: 0.25rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
 
   /* Sections keep their height and the popup scrolls, rather than squeezing them. */
@@ -572,6 +581,67 @@
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #212121;
+  }
+
+  /* Top above, left and right beside, bottom below: as on the screen itself. */
+  .sides {
+    display: grid;
+    grid-template-columns: repeat(3, 4.5rem);
+    justify-content: center;
+    grid-template-areas:
+      ". top ."
+      "left screen right"
+      ". bottom .";
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .side input {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: center;
+  }
+
+  .side.top {
+    grid-area: top;
+  }
+
+  .side.bottom {
+    grid-area: bottom;
+  }
+
+  .side.left {
+    grid-area: left;
+  }
+
+  .side.right {
+    grid-area: right;
+  }
+
+  .mini-screen {
+    grid-area: screen;
+    box-sizing: border-box;
+    height: 2rem;
+    border: 2px solid var(--muted);
+    border-radius: 4px;
+    opacity: 0.5;
+  }
+
+  .switches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
   }
 
   .row {
@@ -596,12 +666,6 @@
     color: var(--text);
     font: inherit;
     font-size: 0.8rem;
-  }
-
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
   }
 
   input[type="text"],

@@ -456,7 +456,6 @@
       <div class="stage">
         <LiveScreen />
       </div>
-      <p class="message">{$t("lyricsPickHint")}</p>
     </section>
   {:else}
     <section class="empty">

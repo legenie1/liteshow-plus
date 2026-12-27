@@ -71,19 +71,13 @@ const en = {
   settingsBackgrounds: "Backgrounds",
   settingsTransition: "Slide transition",
   settingsTransitionDuration: "Duration (seconds)",
-  settingsTransitionHint:
-    "How long a verse, a lyric or a prayer takes to appear over the previous one. 0 = instant cut. Images and videos are not affected.",
   settingsFooter: "Footer line",
   settingsFooterText: "Footer text",
   settingsFooterHint: "Text between *stars* is shown small and yellow.",
   settingsBibleTextSize: "Verse text size",
   settingsBibleFontSize: "Font size (pt)",
-  settingsBibleFontSizeHint:
-    "In points, as in PowerPoint. A passage too long for this size shrinks to fit.",
   settingsLyricsPosition: "Lyrics position",
   settingsBiblePosition: "Scripture position",
-  settingsBiblePositionHint:
-    "Top keeps the lower third of the background visible. The same buttons sit above the Bible preview.",
   alignTop: "Align top",
   alignMiddle: "Align middle",
   alignBottom: "Align bottom",
@@ -93,17 +87,11 @@ const en = {
   settingsTabScreen: "Screen",
   settingsScreenText: "Text",
   settingsScreenMargin: "Screen margins (%)",
-  settingsScreenMarginHint:
-    "Shrinks this kind of content only, for a projector that cuts off the edges. Put one on screen and adjust until it fits.",
   settingsTextPadding: "Text padding (%)",
-  settingsTextPaddingHint:
-    "Moves only the text further in. The background does not move.",
   sideTop: "Top",
   sideBottom: "Bottom",
   sideLeft: "Left",
   sideRight: "Right",
-  settingsLyricsHint:
-    "Applies to every lyrics slide. The same buttons sit above the lyrics preview.",
   settingsTranslations: "Translations",
   settingsEnglishTranslation: "English translation",
   settingsFrenchTranslation: "French translation",
@@ -118,8 +106,6 @@ const en = {
   bgSetDone: "Background set",
   bgUseEverywhere: "Use everywhere",
   bgRemove: "Remove this background",
-  bgAddHint:
-    "JPG, PNG or WebP, ideally 1920 × 1080. LiteShow keeps its own copy, and removing it leaves your original file alone.",
   bibleLanguages: "Languages",
   bibleVersions: "{language} version",
   bibleEn: "English",
@@ -151,8 +137,6 @@ const en = {
   lyricsQueueAdd: "Add the song to the queue",
   lyricsQueued: "Already in the queue",
   lyricsQueueEmpty: "Nothing queued. Pick a song and press + to line it up.",
-  lyricsPickHint:
-    "Click a slide to project it. Arrow keys project the next or previous one.",
   lyricsEdit: "Edit",
   lyricsEditCopy: "Edit a copy",
   lyricsDelete: "Delete",
@@ -295,19 +279,13 @@ const fr: Record<MessageKey, string> = {
   settingsBackgrounds: "Fonds",
   settingsTransition: "Transition des diapos",
   settingsTransitionDuration: "Durée (secondes)",
-  settingsTransitionHint:
-    "Le temps qu'un verset, des paroles ou une prière mettent à apparaître sur la précédente. 0 = coupure nette. Les images et les vidéos ne changent pas.",
   settingsFooter: "Devise du bas",
   settingsFooterText: "Texte de la devise",
   settingsFooterHint: "Le texte entre *étoiles* est petit et jaune.",
   settingsBibleTextSize: "Taille du texte biblique",
   settingsBibleFontSize: "Taille de police (pt)",
-  settingsBibleFontSizeHint:
-    "En points, comme dans PowerPoint. Un passage trop long pour cette taille rétrécit pour tenir.",
   settingsLyricsPosition: "Position des paroles",
   settingsBiblePosition: "Position des versets",
-  settingsBiblePositionHint:
-    "En haut, le tiers inférieur du fond reste visible. Les mêmes boutons sont au-dessus de l'aperçu de la Bible.",
   alignTop: "Aligner en haut",
   alignMiddle: "Aligner au milieu",
   alignBottom: "Aligner en bas",
@@ -317,16 +295,11 @@ const fr: Record<MessageKey, string> = {
   settingsTabScreen: "Écran",
   settingsScreenText: "Texte",
   settingsScreenMargin: "Marges de l'écran (%)",
-  settingsScreenMarginHint:
-    "Réduit seulement ce type de contenu, pour un projecteur qui coupe les bords. Projette-en un et ajuste jusqu'à ce que tout rentre.",
   settingsTextPadding: "Marge du texte (%)",
-  settingsTextPaddingHint: "Rentre seulement le texte. Le fond ne bouge pas.",
   sideTop: "Haut",
   sideBottom: "Bas",
   sideLeft: "Gauche",
   sideRight: "Droite",
-  settingsLyricsHint:
-    "S'applique à toutes les diapos de paroles. Les mêmes boutons sont au-dessus de l'aperçu des paroles.",
   settingsTranslations: "Traductions",
   settingsEnglishTranslation: "Traduction anglaise",
   settingsFrenchTranslation: "Traduction française",
@@ -341,8 +314,6 @@ const fr: Record<MessageKey, string> = {
   bgSetDone: "Fond défini",
   bgUseEverywhere: "Utiliser partout",
   bgRemove: "Retirer ce fond",
-  bgAddHint:
-    "JPG, PNG ou WebP, idéalement en 1920 × 1080. LiteShow garde sa propre copie : la retirer ne touche pas à ton fichier d'origine.",
   bibleLanguages: "Langues",
   bibleVersions: "Version {language}",
   bibleEn: "Anglais",
@@ -377,8 +348,6 @@ const fr: Record<MessageKey, string> = {
   lyricsQueued: "Déjà dans la file d'attente",
   lyricsQueueEmpty:
     "Rien en attente. Choisis un chant et appuie sur + pour le mettre en file.",
-  lyricsPickHint:
-    "Un clic projette la diapo. Les flèches projettent la suivante ou la précédente.",
   lyricsEdit: "Modifier",
   lyricsEditCopy: "Modifier une copie",
   lyricsDelete: "Supprimer",
