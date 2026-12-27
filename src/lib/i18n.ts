@@ -91,9 +91,10 @@ const en = {
   settingsTabGeneral: "General",
   settingsTabAppearance: "Appearance",
   settingsTabScreen: "Screen",
+  settingsScreenText: "Text",
   settingsScreenMargin: "Screen margins (%)",
   settingsScreenMarginHint:
-    "Shrinks the whole projected picture, for a projector that cuts off the edges. Put a slide up and adjust until it fits.",
+    "Shrinks this kind of content only, for a projector that cuts off the edges. Put one on screen and adjust until it fits.",
   settingsTextPadding: "Text padding (%)",
   settingsTextPaddingHint:
     "Moves only the text further in. The background does not move.",
@@ -314,9 +315,10 @@ const fr: Record<MessageKey, string> = {
   settingsTabGeneral: "Général",
   settingsTabAppearance: "Apparence",
   settingsTabScreen: "Écran",
+  settingsScreenText: "Texte",
   settingsScreenMargin: "Marges de l'écran (%)",
   settingsScreenMarginHint:
-    "Réduit toute l'image projetée, pour un projecteur qui coupe les bords. Affiche une diapo et ajuste jusqu'à ce qu'elle rentre.",
+    "Réduit seulement ce type de contenu, pour un projecteur qui coupe les bords. Projette-en un et ajuste jusqu'à ce que tout rentre.",
   settingsTextPadding: "Marge du texte (%)",
   settingsTextPaddingHint: "Rentre seulement le texte. Le fond ne bouge pas.",
   sideTop: "Haut",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { screenMarginFor } from "$lib/settings";
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import { convertFileSrc, invoke } from "@tauri-apps/api/core";
@@ -180,6 +181,14 @@
       cancelled = true;
     };
   });
+
+  const margin = $derived(
+    screenMarginFor($slideSettings, {
+      blackout,
+      video: Boolean(videoName),
+      image: !prayer && Boolean(imageUrl),
+    }),
+  );
 </script>
 
 <!-- Two layers: the background, then the text. The blackout clears the text and
@@ -190,10 +199,10 @@
        a projector that overshoots its screen. -->
   <div
     class="frame"
-    style:top={`${$slideSettings.screenMargin.top}%`}
-    style:bottom={`${$slideSettings.screenMargin.bottom}%`}
-    style:left={`${$slideSettings.screenMargin.left}%`}
-    style:right={`${$slideSettings.screenMargin.right}%`}
+    style:top={`${margin.top}%`}
+    style:bottom={`${margin.bottom}%`}
+    style:left={`${margin.left}%`}
+    style:right={`${margin.right}%`}
   >
     <!-- The background: it fades only when the picture itself changes. -->
     {#key backdrop.url}

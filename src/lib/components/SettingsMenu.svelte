@@ -64,18 +64,34 @@
     if (open && event.key === "Escape") open = false;
   }
 
-  const INSET_SECTIONS = [
-    {
-      kind: "screenMargin",
+  // Margins are set apart for pictures, videos and text; only text has padding.
+  const SCREEN_TARGETS = [
+    { id: "slides", label: "tabSlides" },
+    { id: "videos", label: "tabVideos" },
+    { id: "text", label: "settingsScreenText" },
+  ] as const;
+  let screenTarget = $state<(typeof SCREEN_TARGETS)[number]["id"]>("slides");
+
+  const margins = <K extends "slideMargin" | "videoMargin" | "textMargin">(
+    kind: K,
+  ) =>
+    ({
+      kind,
       title: "settingsScreenMargin",
       hint: "settingsScreenMarginHint",
-    },
-    {
-      kind: "textPadding",
-      title: "settingsTextPadding",
-      hint: "settingsTextPaddingHint",
-    },
-  ] as const;
+    }) as const;
+  const INSET_SECTIONS = {
+    slides: [margins("slideMargin")],
+    videos: [margins("videoMargin")],
+    text: [
+      margins("textMargin"),
+      {
+        kind: "textPadding",
+        title: "settingsTextPadding",
+        hint: "settingsTextPaddingHint",
+      },
+    ],
+  } as const;
 
   const sideLabel = {
     top: "sideTop",
@@ -297,7 +313,18 @@
             {/each}
           </section>
         {:else if tab === "screen"}
-          {#each INSET_SECTIONS as { kind, title, hint } (kind)}
+          <div class="tabs" role="tablist">
+            {#each SCREEN_TARGETS as target (target.id)}
+              <button
+                role="tab"
+                aria-selected={screenTarget === target.id}
+                class:active={screenTarget === target.id}
+                onclick={() => (screenTarget = target.id)}
+                >{$t(target.label)}</button
+              >
+            {/each}
+          </div>
+          {#each INSET_SECTIONS[screenTarget] as { kind, title, hint } (kind)}
             <section>
               <span class="section-title">{$t(title)}</span>
               {#each SIDES as side (side)}

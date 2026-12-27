@@ -88,7 +88,12 @@ export type Side = (typeof SIDES)[number];
 export type Insets = Record<Side, number>;
 
 /** How far each kind of margin can go, in percent. */
-export const INSET_MAX = { screenMargin: 20, textPadding: 15 } as const;
+export const INSET_MAX = {
+  slideMargin: 20,
+  videoMargin: 20,
+  textMargin: 20,
+  textPadding: 15,
+} as const;
 export type InsetKind = keyof typeof INSET_MAX;
 
 const NO_INSETS: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -97,6 +102,16 @@ const NO_INSETS: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 export function clampInset(kind: InsetKind, value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0;
   return Math.min(Math.max(Math.round(value * 2) / 2, 0), INSET_MAX[kind]);
+}
+
+/** The margin of what is on the projector. A blackout shows a text background. */
+export function screenMarginFor(
+  settings: Pick<SlideSettings, "slideMargin" | "videoMargin" | "textMargin">,
+  shown: { blackout: boolean; video: boolean; image: boolean },
+): Insets {
+  if (!shown.blackout && shown.video) return settings.videoMargin;
+  if (!shown.blackout && shown.image) return settings.slideMargin;
+  return settings.textMargin;
 }
 
 /**
@@ -122,10 +137,13 @@ export interface SlideSettings {
   /** How long a slide takes to fade in over the previous one; 0 = instant cut. */
   fadeMs: number;
   /**
-   * Shrinks the whole projected picture, for a projector that overshoots its
-   * screen. Percent of the screen's height (top, bottom) or width (left, right).
+   * Each shrinks what is projected, for a projector that overshoots its screen:
+   * the slides' pictures, the videos, the text slides with their background.
+   * Percent of the screen's height (top, bottom) or width (left, right).
    */
-  screenMargin: Insets;
+  slideMargin: Insets;
+  videoMargin: Insets;
+  textMargin: Insets;
   /** Pushes the text further in, the background staying put. Same units. */
   textPadding: Insets;
 }
@@ -144,7 +162,9 @@ export const DEFAULT_SETTINGS: SlideSettings = {
   lyricsAlign: "center",
   bibleAlign: "center",
   fadeMs: FADE_RANGE.default,
-  screenMargin: { ...NO_INSETS },
+  slideMargin: { ...NO_INSETS },
+  videoMargin: { ...NO_INSETS },
+  textMargin: { ...NO_INSETS },
   textPadding: { ...NO_INSETS },
 };
 
@@ -209,9 +229,12 @@ export function parseSettings(raw: string | null): SlideSettings {
     settings.bibleAlign,
   );
   settings.fadeMs = clampFade(data.fadeMs);
-  for (const inset of ["screenMargin", "textPadding"] as const) {
+  for (const inset of Object.keys(INSET_MAX) as InsetKind[]) {
+    // One margin used to serve all three kinds of content.
+    const stored =
+      data[inset] ?? (inset === "textPadding" ? undefined : data.screenMargin);
     for (const side of SIDES) {
-      settings[inset][side] = clampInset(inset, data[inset]?.[side]);
+      settings[inset][side] = clampInset(inset, stored?.[side]);
     }
   }
   return settings;

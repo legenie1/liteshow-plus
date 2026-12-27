@@ -40,13 +40,13 @@
 </script>
 
 <div class="screen">
-  <!-- The same screen margins as the projector. -->
+  <!-- The margins of the text slides, the only thing drawn here. -->
   <div
     class="frame"
-    style:top={`${$slideSettings.screenMargin.top}%`}
-    style:bottom={`${$slideSettings.screenMargin.bottom}%`}
-    style:left={`${$slideSettings.screenMargin.left}%`}
-    style:right={`${$slideSettings.screenMargin.right}%`}
+    style:top={`${$slideSettings.textMargin.top}%`}
+    style:bottom={`${$slideSettings.textMargin.bottom}%`}
+    style:left={`${$slideSettings.textMargin.left}%`}
+    style:right={`${$slideSettings.textMargin.right}%`}
   >
     {#key backdrop.url}
       {#if backdrop.url}

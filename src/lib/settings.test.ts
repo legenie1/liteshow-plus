@@ -4,6 +4,7 @@ import {
   clampBibleFont,
   clampFade,
   clampInset,
+  screenMarginFor,
   customBackground,
   customName,
   DEFAULT_SETTINGS,
@@ -143,7 +144,7 @@ describe("slide transition", () => {
 describe("margins", () => {
   it("is zero everywhere by default", () => {
     const zero = { top: 0, bottom: 0, left: 0, right: 0 };
-    expect(parseSettings(null).screenMargin).toEqual(zero);
+    expect(parseSettings(null).slideMargin).toEqual(zero);
     expect(parseSettings(null).textPadding).toEqual(zero);
   });
 
@@ -153,15 +154,43 @@ describe("margins", () => {
       textPadding: { top: 2.5 },
     });
     const settings = parseSettings(saved);
-    expect(settings.screenMargin.left).toBe(4);
-    expect(settings.screenMargin.right).toBe(0);
+    expect(settings.textMargin.left).toBe(4);
+    expect(settings.textMargin.right).toBe(0);
     expect(settings.textPadding.top).toBe(2.5);
   });
 
   it("keeps a margin in its range, on halves", () => {
-    expect(clampInset("screenMargin", 3.3)).toBe(3.5);
-    expect(clampInset("screenMargin", 99)).toBe(20);
+    expect(clampInset("slideMargin", 3.3)).toBe(3.5);
+    expect(clampInset("slideMargin", 99)).toBe(20);
     expect(clampInset("textPadding", 99)).toBe(15);
     expect(clampInset("textPadding", -1)).toBe(0);
+  });
+});
+
+describe("margins per content", () => {
+  const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+
+  it("gives the old single margin to all three", () => {
+    const settings = parseSettings(
+      JSON.stringify({ screenMargin: { top: 3 } }),
+    );
+    expect(settings.slideMargin.top).toBe(3);
+    expect(settings.videoMargin.top).toBe(3);
+    expect(settings.textMargin.top).toBe(3);
+    expect(settings.textPadding).toEqual(zero);
+  });
+
+  it("follows what is on screen", () => {
+    const margins = {
+      slideMargin: { ...zero, top: 1 },
+      videoMargin: { ...zero, top: 2 },
+      textMargin: { ...zero, top: 3 },
+    };
+    const top = (blackout: boolean, video: boolean, image: boolean) =>
+      screenMarginFor(margins, { blackout, video, image }).top;
+    expect(top(false, false, true)).toBe(1);
+    expect(top(false, true, false)).toBe(2);
+    expect(top(false, false, false)).toBe(3);
+    expect(top(true, true, false)).toBe(3);
   });
 });
